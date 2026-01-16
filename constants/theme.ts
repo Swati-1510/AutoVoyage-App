@@ -1,53 +1,47 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
- */
-
-import { Platform } from 'react-native';
-
-const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
-
-export const Colors = {
+interface Colors {
+  background: string;
+  primaryGold: string;
+  secondaryGreen: string;
+  textDark: string;
   light: {
-    text: '#11181C',
-    background: '#fff',
-    tint: tintColorLight,
-    icon: '#687076',
-    tabIconDefault: '#687076',
-    tabIconSelected: tintColorLight,
-  },
+    tint: string;
+    icon: string;
+  };
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    tint: string;
+    icon: string;
+  };
+}
+
+interface Fonts {
+  header: string;
+  body: string;
+}
+
+interface Theme {
+  colors: Colors;
+  fonts: Fonts;
+}
+
+const theme: Theme = {
+  colors: {
+    background: '#FAF9F6',
+    primaryGold: '#D4AF37',
+    secondaryGreen: '#1B4D3E',
+    textDark: '#3E2723',
+    light: {
+      tint: '#D4AF37', // Assuming primaryGold for tint in light mode
+      icon: '#3E2723', // Assuming textDark for icon in light mode
+    },
+    dark: {
+      tint: '#D4AF37', // Assuming primaryGold for tint in dark mode
+      icon: '#3E2723', // Assuming textDark for icon in dark mode
+    },
+  },
+  fonts: {
+    header: 'PlayfairDisplay_700Bold',
+    body: 'Lato_400Regular',
   },
 };
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded: "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
+export default theme;
