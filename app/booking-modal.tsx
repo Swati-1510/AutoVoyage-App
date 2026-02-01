@@ -1,30 +1,27 @@
 import React, { useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { FontAwesome5 } from '@expo/vector-icons';
+import { Feather, FontAwesome5 } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing, cancelAnimation } from 'react-native-reanimated';
 import theme from '../constants/theme';
 
 const BookingModalScreen = () => {
   const router = useRouter();
-  
-  // Animation setup for the pulsating effect
   const pulse = useSharedValue(1);
 
+  // --- CHANGE #1: WE NO LONGER AUTHENTICATE AUTOMATICALLY ---
   useEffect(() => {
-    // Start the pulsating animation
+    // Start the pulsating animation as soon as the modal opens
     pulse.value = withRepeat(
       withTiming(1.1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
       -1,
       true
     );
-    // Start the authentication process as soon as the modal opens
-    handleAuthentication();
 
-    // Clean up animation on unmount
+    // Clean up the animation when the component unmounts
     return () => cancelAnimation(pulse);
-  }, []);
+  }, []); // The useEffect now only runs once to start the animation
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
@@ -32,26 +29,30 @@ const BookingModalScreen = () => {
     };
   });
 
+  // --- CHANGE #2: THE AUTHENTICATION LOGIC IS NOW IN A SEPARATE FUNCTION ---
   const handleAuthentication = async () => {
+    // Stop the animation when the user taps
+    cancelAnimation(pulse);
+    pulse.value = withTiming(1); // Reset to normal size
+
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
     const isEnrolled = await LocalAuthentication.isEnrolledAsync();
 
     if (!hasHardware || !isEnrolled) {
-      Alert.alert('Biometrics not available', 'Please set up Face ID or Fingerprint on your device to use this feature.');
+      Alert.alert('Biometrics not available', 'Please set up Face ID or Fingerprint on your device.');
+      router.back(); // Close modal if biometrics aren't set up
       return;
     }
 
+    // Now, we trigger the OS prompt
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage: 'Confirm Booking for AutoVoyage',
-      fallbackLabel: 'Enter Passcode',
     });
 
     if (result.success) {
-      // SUCCESS! Navigate to the success screen.
       console.log('Authentication successful!');
-      router.replace('/success'); // Use 'replace' to prevent going back to the auth modal
+      router.replace('/success'); // Use the correct file name
     } else {
-      // Failed or cancelled. You can optionally navigate back.
       console.log('Authentication failed or was cancelled.');
       if (router.canGoBack()) {
         router.back();
