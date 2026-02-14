@@ -3,6 +3,7 @@ interface Colors {
   primaryGold: string;
   secondaryGreen: string;
   textDark: string;
+  textGray: string;
   light: {
     tint: string;
     icon: string;
@@ -29,6 +30,7 @@ const theme: Theme = {
     primaryGold: '#D4AF37',
     secondaryGreen: '#1B4D3E',
     textDark: '#3E2723',
+    textGray: '#888',
     light: {
       tint: '#D4AF37', // Assuming primaryGold for tint in light mode
       icon: '#3E2723', // Assuming textDark for icon in light mode

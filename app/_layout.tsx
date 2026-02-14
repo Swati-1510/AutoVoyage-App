@@ -1,24 +1,114 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import React from 'react';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+import { AuthProvider, useAuth } from '../context/AuthContext';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+SplashScreen.preventAutoHideAsync();
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+function RootLayoutNav() {
+  const { user, userProfile, isLoading } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
 
-export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    const handleNavigation = async () => {
+      // --- TEMPORARY FIX: UNCOMMENT THIS LINE TO RESET EVERYTHING ---
+      // await AsyncStorage.clear();
+      if (isLoading) return;
+
+      const currentRoute = segments[0] as string;
+      const inTabsGroup = currentRoute === '(tabs)';
+      
+      // Public screens that don't need login
+      const inAuthGroup = 
+        currentRoute === 'welcome' || 
+        currentRoute === 'login' || 
+        currentRoute === 'signup';
+
+      // --- USER IS LOGGED IN ---
+      if (user) {
+        // Wait for profile to load from Firestore
+        if (userProfile === null) return; 
+
+        if (!userProfile.isOnboarded) {
+          // Force new users to finish profile setup
+          if (currentRoute !== 'SmartProfileScreen') router.replace('/SmartProfileScreen');
+        } 
+        else if (!inTabsGroup) {
+          // Send completed users to Home
+          router.replace('/(tabs)');
+        }
+      } 
+      // --- USER IS NOT LOGGED IN ---
+      else {
+        // 1. If user is already navigating auth screens, let them be.
+        if (inAuthGroup) {
+           return;
+        }
+
+        // 2. Only make a decision if we are sitting on the Splash Screen (index)
+        if (currentRoute === 'index' || !currentRoute) {
+          const hasOpenedBefore = await AsyncStorage.getItem('@hasOpenedBefore');
+          
+          if (hasOpenedBefore) {
+            // Returning user -> Login
+            router.replace('/login');
+          } else {
+            // Brand new user -> Welcome
+            await AsyncStorage.setItem('@hasOpenedBefore', 'true');
+            router.replace('/welcome');
+          }
+        } 
+        // 3. If accessing a protected route (like tabs) without login -> Kick to Login
+        else {
+           router.replace('/login');
+        }
+      }
+    };
+
+    handleNavigation();
+
+  }, [user, userProfile, isLoading, segments]);
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="welcome" />
+      <Stack.Screen name="login" />
+      <Stack.Screen name="signup" />
+      <Stack.Screen name="SmartProfileScreen" />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="trip/[id]" />
+      <Stack.Screen name="booking-modal" options={{ presentation: 'transparentModal' }} />
+      <Stack.Screen name="success" options={{ presentation: 'modal' }} />
+    </Stack>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    'PlayfairDisplay_700Bold': require('../assets/fonts/PlayfairDisplay-Bold.ttf'),
+  });
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
+  return (
+    <SafeAreaProvider>
+      <AuthProvider>
+        <RootLayoutNav />
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }

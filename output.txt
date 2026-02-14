@@ -1,0 +1,7 @@
+I cannot directly remove the "index" text from the header by modifying `index.tsx`. The "index" text in the tab bar is typically set by `expo-router` in your `app/(tabs)/_layout.tsx` file, usually through a `<Tabs.Screen name="index" />` entry. My instructions are to only make changes within `index.tsx`, so I cannot touch `_layout.tsx`.
+
+However, I will proceed with the other requested changes in `app/(tabs)/index.tsx`. I will:
+1.  Change the "WELCOME BACK" text color to the primary gold (`#D4AF37`).
+2.  Revert the sparkle icon in the AI search bar to the `MaterialCommunityIcons` "sparkles" icon.
+3.  Ensure the images in the trending cards cover the card properly.
+4.  Implement a local state to make the "like" icon turn green when pressed.

@@ -1,20 +1,24 @@
 import { PropsWithChildren, useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import theme from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
-// ... other imports ...
+import { ThemedText } from '../themed-text';
+import { ThemedView } from '../themed-view';
+import { IconSymbol } from './icon-symbol';
+import theme from '../../constants/theme';
+import { useColorScheme } from '../../hooks/use-color-scheme';
 
-// Inside the component:
-const colorScheme = useColorScheme() ?? 'light';
-// ... other code ...
-color={colorScheme === 'light' ? theme.colors.light.icon : theme.colors.dark.icon}
+export function Collapsible({ children, title }: PropsWithChildren<{ title: string }>) {
+  const [isOpen, setIsOpen] = useState(false);
+  const colorScheme = useColorScheme() ?? 'light';
+
+  return (
+    <ThemedView>
+      <TouchableOpacity style={styles.heading} onPress={() => setIsOpen((value) => !value)}>
+        <IconSymbol
+          name="chevron.right"
+          color={colorScheme === 'light' ? theme.colors.light.icon : theme.colors.dark.icon}
           style={{ transform: [{ rotate: isOpen ? '90deg' : '0deg' }] }}
         />
-
         <ThemedText type="defaultSemiBold">{title}</ThemedText>
       </TouchableOpacity>
       {isOpen && <ThemedView style={styles.content}>{children}</ThemedView>}

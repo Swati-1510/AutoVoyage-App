@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Feather, FontAwesome5 } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing, cancelAnimation } from 'react-native-reanimated';
 import theme from '../constants/theme';
@@ -10,18 +10,49 @@ const BookingModalScreen = () => {
   const router = useRouter();
   const pulse = useSharedValue(1);
 
-  // --- CHANGE #1: WE NO LONGER AUTHENTICATE AUTOMATICALLY ---
+  const handleAuthentication = useCallback(async () => {
+    const hasHardware = await LocalAuthentication.hasHardwareAsync();
+    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+
+    if (!hasHardware || !isEnrolled) {
+      Alert.alert('Biometrics not available', 'Please set up biometrics on your device.');
+      router.back();
+      return;
+    }
+
+    const result = await LocalAuthentication.authenticateAsync({
+      promptMessage: 'Confirm Booking for AutoVoyage',
+    });
+
+    if (result.success) {
+      router.replace('/success');
+    } else {
+      if (router.canGoBack()) {
+        router.back();
+      }
+    }
+  }, [router]);
+
   useEffect(() => {
-    // Start the pulsating animation as soon as the modal opens
+    // Start the pulsating animation immediately
     pulse.value = withRepeat(
       withTiming(1.1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
       -1,
       true
     );
 
-    // Clean up the animation when the component unmounts
-    return () => cancelAnimation(pulse);
-  }, []); // The useEffect now only runs once to start the animation
+    // We wait for the modal's slide-up animation to finish
+    // before we trigger the biometric prompt to prevent race conditions.
+    const timer = setTimeout(() => {
+      handleAuthentication();
+    }, 500); // 500ms delay
+
+    // Clean up animation and timer on unmount
+    return () => {
+      cancelAnimation(pulse);
+      clearTimeout(timer);
+    };
+  }, [handleAuthentication, pulse]);
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
@@ -29,40 +60,9 @@ const BookingModalScreen = () => {
     };
   });
 
-  // --- CHANGE #2: THE AUTHENTICATION LOGIC IS NOW IN A SEPARATE FUNCTION ---
-  const handleAuthentication = async () => {
-    // Stop the animation when the user taps
-    cancelAnimation(pulse);
-    pulse.value = withTiming(1); // Reset to normal size
-
-    const hasHardware = await LocalAuthentication.hasHardwareAsync();
-    const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-
-    if (!hasHardware || !isEnrolled) {
-      Alert.alert('Biometrics not available', 'Please set up Face ID or Fingerprint on your device.');
-      router.back(); // Close modal if biometrics aren't set up
-      return;
-    }
-
-    // Now, we trigger the OS prompt
-    const result = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Confirm Booking for AutoVoyage',
-    });
-
-    if (result.success) {
-      console.log('Authentication successful!');
-      router.replace('/success'); // Use the correct file name
-    } else {
-      console.log('Authentication failed or was cancelled.');
-      if (router.canGoBack()) {
-        router.back();
-      }
-    }
-  };
-
   return (
     <View style={styles.container}>
-      {/* Touchable overlay to dismiss the modal by tapping the background */}
+      {/* Background overlay to dismiss the modal */}
       <TouchableOpacity style={StyleSheet.absoluteFill} onPress={() => router.back()} />
       
       <View style={styles.modalContent}>
@@ -89,18 +89,18 @@ const BookingModalScreen = () => {
           <View style={styles.divider} />
         </View>
 
-        {/* Fingerprint Button */}
+        {/* This button is now mostly for visual effect, as the prompt appears automatically */}
         <TouchableOpacity onPress={handleAuthentication}>
             <Animated.View style={[styles.fingerprintOuter, animatedStyle]}>
                 <View style={styles.fingerprintInner}>
-                    <FontAwesome5 name="fingerprint" size={50} color={theme.colors.primaryGold} />
+                    <Feather name="key" size={40} color={theme.colors.primaryGold} />
                 </View>
             </Animated.View>
         </TouchableOpacity>
 
         <Text style={styles.scanText}>SCAN TO PAY & BOOK</Text>
         <View style={styles.verifiedContainer}>
-          <FontAwesome5 name="lock" size={12} color={theme.colors.secondaryGreen} />
+          <Feather name="lock" size={12} color={theme.colors.secondaryGreen} />
           <Text style={styles.verifiedText}> Verified by AutoVoyage</Text>
         </View>
       </View>
@@ -108,18 +108,19 @@ const BookingModalScreen = () => {
   );
 };
 
+// ... Your styles remain exactly the same ...
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)', // Semi-transparent background
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
   },
   modalContent: {
     backgroundColor: theme.colors.background,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 20,
-    paddingBottom: 40,
+    padding: 16,
+    paddingBottom: 30,
     alignItems: 'center',
   },
   dragHandle: {
@@ -130,8 +131,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    fontFamily: 'PlayfairDisplay_700Bold',
-    fontSize: 24,
+    fontFamily: 'PlayfairDisplay_700Bold', // Corrected fontFamily name
+    fontSize: 20,
     color: theme.colors.textDark,
     marginBottom: 20,
   },
@@ -140,14 +141,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'white',
     borderRadius: 15,
-    padding: 15,
+    padding: 12,
     width: '100%',
     elevation: 3,
     shadowColor: '#000', shadowOpacity: 0.05, shadowOffset: { width: 0, height: 2 }, shadowRadius: 5
   },
   airlineLogo: {
-    width: 30,
-    height: 30,
+    width: 24,
+    height: 24,
     marginRight: 10,
   },
   flightInfo: {
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   dividerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 30,
+    marginVertical: 24,
   },
   divider: {
     flex: 1,
@@ -184,9 +185,9 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   fingerprintOuter: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
+    width: 120,
+    height: 120,
+    borderRadius: 60,
     backgroundColor: 'white',
     alignItems: 'center',
     justifyContent: 'center',
@@ -194,16 +195,16 @@ const styles = StyleSheet.create({
     shadowColor: theme.colors.primaryGold, shadowOpacity: 0.1, shadowOffset: { width: 0, height: 4 }, shadowRadius: 15
   },
   fingerprintInner: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     backgroundColor: theme.colors.background,
     alignItems: 'center',
     justifyContent: 'center',
   },
   scanText: {
     marginTop: 20,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: 'bold',
     color: theme.colors.textDark,
     letterSpacing: 1,
@@ -219,4 +220,5 @@ const styles = StyleSheet.create({
   },
 });
 
+// --- THIS IS THE MISSING LINE ---
 export default BookingModalScreen;

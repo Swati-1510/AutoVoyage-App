@@ -1,0 +1,307 @@
+{
+  "destinations": {
+    "trending_international_01": {
+      "title": "Paris, France",
+      "image": "https://images.unsplash.com/photo-1502602898657-3e91760c0341?q=80&w=2940&auto=format&fit=crop",
+      "category": "trending",
+      "order": 1,
+      "details": { "price": "45K", "flight": "9H Flight", "nights": "5 Nights" }
+    },
+    "trending_international_02": {
+      "title": "Dubai, UAE",
+      "image": "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?q=80&w=2940&auto=format&fit=crop",
+      "category": "trending",
+      "order": 2,
+      "details": { "price": "25K", "flight": "4H Flight", "nights": "4 Nights" }
+    },
+    "trending_international_03": {
+      "title": "Maldives",
+      "image": "https://images.unsplash.com/photo-1514282401047-d79a71a590b8?q=80&w=2940&auto=format&fit=crop",
+      "category": "trending",
+      "order": 3,
+      "details": { "price": "55K", "flight": "5H Flight", "nights": "4 Nights" }
+    },
+    "trending_international_04": {
+      "title": "Bali, Indonesia",
+      "image": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?q=80&w=2838&auto=format&fit=crop",
+      "category": "trending",
+      "order": 4,
+      "details": { "price": "30K", "flight": "7H Flight", "nights": "6 Nights" }
+    },
+    "trending_international_05": {
+      "title": "London, UK",
+      "image": "https://images.unsplash.com/photo-1505761671935-60b3a7427bad?q=80&w=2940&auto=format&fit=crop",
+      "category": "trending",
+      "order": 5,
+      "details": {
+        "price": "50K",
+        "flight": "10H Flight",
+        "nights": "5 Nights"
+      }
+    },
+    "trending_international_06": {
+      "title": "Santorini, Greece",
+      "image": "https://images.unsplash.com/photo-1563789031959-4c82a06363c0?q=80&w=2787&auto=format&fit=crop",
+      "category": "trending",
+      "order": 6,
+      "details": {
+        "price": "60K",
+        "flight": "12H Flight",
+        "nights": "5 Nights"
+      }
+    },
+    "trending_international_07": {
+      "title": "Kyoto, Japan",
+      "image": "https://images.unsplash.com/photo-1542051841857-5f90071e7989?q=80&w=2940&auto=format&fit=crop",
+      "category": "trending",
+      "order": 7,
+      "details": { "price": "48K", "flight": "9H Flight", "nights": "6 Nights" }
+    },
+    "trending_international_08": {
+      "title": "Rome, Italy",
+      "image": "https://images.unsplash.com/photo-1552832230-c0197dd311b5?q=80&w=2835&auto=format&fit=crop",
+      "category": "trending",
+      "order": 8,
+      "details": {
+        "price": "52K",
+        "flight": "11H Flight",
+        "nights": "5 Nights"
+      }
+    },
+    "trending_international_09": {
+      "title": "Phuket, Thailand",
+      "image": "https://images.unsplash.com/photo-1573426787013-14a275205022?q=80&w=2819&auto=format&fit=crop",
+      "category": "trending",
+      "order": 9,
+      "details": { "price": "28K", "flight": "4H Flight", "nights": "5 Nights" }
+    },
+    "trending_international_10": {
+      "title": "New York City, USA",
+      "image": "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?q=80&w=2940&auto=format&fit=crop",
+      "category": "trending",
+      "order": 10,
+      "details": {
+        "price": "80K",
+        "flight": "16H Flight",
+        "nights": "6 Nights"
+      }
+    },
+    "trending_international_11": {
+      "title": "Singapore",
+      "image": "https://images.unsplash.com/photo-1525625293386-3ae8f4233dca?q=80&w=2787&auto=format&fit=crop",
+      "category": "trending",
+      "order": 11,
+      "details": { "price": "35K", "flight": "5H Flight", "nights": "4 Nights" }
+    },
+    "trending_international_12": {
+      "title": "Lucerne, Switzerland",
+      "image": "https://images.unsplash.com/photo-1561816544-21ec92689533?q=80&w=2835&auto=format&fit=crop",
+      "category": "trending",
+      "order": 12,
+      "details": {
+        "price": "70K",
+        "flight": "12H Flight",
+        "nights": "5 Nights"
+      }
+    },
+    "trending_international_13": {
+      "title": "Amsterdam, Netherlands",
+      "image": "https://images.unsplash.com/photo-1584288319914-c17a8637c374?q=80&w=2787&auto=format&fit=crop",
+      "category": "trending",
+      "order": 13,
+      "details": {
+        "price": "58K",
+        "flight": "11H Flight",
+        "nights": "4 Nights"
+      }
+    },
+    "trending_international_14": {
+      "title": "Prague, Czech Republic",
+      "image": "https://images.unsplash.com/photo-1595847448243-781e620571b0?q=80&w=2787&auto=format&fit=crop",
+      "category": "trending",
+      "order": 14,
+      "details": {
+        "price": "55K",
+        "flight": "10H Flight",
+        "nights": "4 Nights"
+      }
+    },
+    "trending_international_15": {
+      "title": "Istanbul, Turkey",
+      "image": "https://images.unsplash.com/photo-1527838832700-5059252407fa?q=80&w=2835&auto=format&fit=crop",
+      "category": "trending",
+      "order": 15,
+      "details": { "price": "40K", "flight": "6H Flight", "nights": "5 Nights" }
+    },
+    "trending_india_16": {
+      "title": "Leh-Ladakh, Ladakh",
+      "image": "https://images.unsplash.com/photo-1628794821996-2b4a1b02b5a1?q=80&w=2940&auto=format&fit=crop",
+      "category": "trending",
+      "order": 16,
+      "details": {
+        "price": "18K",
+        "flight": "1.5H Flight",
+        "nights": "7 Nights"
+      }
+    },
+    "trending_india_17": {
+      "title": "Andaman & Nicobar Islands",
+      "image": "https://images.unsplash.com/photo-1609130095982-5334b025350c?q=80&w=2835&auto=format&fit=crop",
+      "category": "trending",
+      "order": 17,
+      "details": {
+        "price": "20K",
+        "flight": "2.5H Flight",
+        "nights": "6 Nights"
+      }
+    },
+    "trending_india_18": {
+      "title": "Srinagar, J&K",
+      "image": "https://images.unsplash.com/photo-1595819798198-d069b1836c1e?q=80&w=2835&auto=format&fit=crop",
+      "category": "trending",
+      "order": 18,
+      "details": {
+        "price": "12K",
+        "flight": "1.5H Flight",
+        "nights": "5 Nights"
+      }
+    },
+    "trending_india_19": {
+      "title": "Jaipur, Rajasthan",
+      "image": "https://images.unsplash.com/photo-1557690756-62754e10192d?q=80&w=2787&auto=format&fit=crop",
+      "category": "trending",
+      "order": 19,
+      "details": { "price": "7K", "flight": "1H Flight", "nights": "3 Nights" }
+    },
+    "trending_india_20": {
+      "title": "Varanasi, Uttar Pradesh",
+      "image": "https://images.unsplash.com/photo-1561361523-9a3b6d9441c3?q=80&w=2835&auto=format&fit=crop",
+      "category": "trending",
+      "order": 20,
+      "details": {
+        "price": "8K",
+        "flight": "1.5H Flight",
+        "nights": "3 Nights"
+      }
+    },
+    "weekend_mumbai_31": {
+      "title": "Lonavala",
+      "image": "https://images.unsplash.com/photo-1606460381923-79532989c729?q=80&w=2838&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 31,
+      "details": { "cost": "4K AVG COST", "travelTime": "2h" }
+    },
+    "weekend_mumbai_32": {
+      "title": "Matheran",
+      "image": "https://images.unsplash.com/photo-1629013238389-a9c6fb4f5538?q=80&w=2835&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 32,
+      "details": { "cost": "5K AVG COST", "travelTime": "2.5h" }
+    },
+    "weekend_mumbai_33": {
+      "title": "Alibaug",
+      "image": "https://images.unsplash.com/photo-1620392364024-c15764d75d3a?q=80&w=2835&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 33,
+      "details": { "cost": "6K AVG COST", "travelTime": "3h" }
+    },
+    "weekend_mumbai_34": {
+      "title": "Nashik",
+      "image": "https://images.unsplash.com/photo-1623916965324-f7b53a5160c9?q=80&w=2940&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 34,
+      "details": { "cost": "7K AVG COST", "travelTime": "3.5h" }
+    },
+    "weekend_delhi_37": {
+      "title": "Neemrana",
+      "image": "https://images.unsplash.com/photo-1632153956795-f183e878e3c3?q=80&w=2787&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 37,
+      "details": { "cost": "8K AVG COST", "travelTime": "2.5h" }
+    },
+    "weekend_delhi_38": {
+      "title": "Agra",
+      "image": "https://images.unsplash.com/photo-1564507592333-c60657eea523?q=80&w=2940&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 38,
+      "details": { "cost": "5K AVG COST", "travelTime": "3h" }
+    },
+    "weekend_delhi_39": {
+      "title": "Mussoorie",
+      "image": "https://images.unsplash.com/photo-1597143494572-132b13d21591?q=80&w=2787&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 39,
+      "details": { "cost": "7K AVG COST", "travelTime": "6h" }
+    },
+    "weekend_delhi_40": {
+      "title": "Nainital",
+      "image": "https://images.unsplash.com/photo-1571294247343-9a3e20e850b5?q=80&w=2933&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 40,
+      "details": { "cost": "8K AVG COST", "travelTime": "6.5h" }
+    },
+    "weekend_bengaluru_43": {
+      "title": "Coorg",
+      "image": "https://images.unsplash.com/photo-1623034931221-5f096788e367?q=80&w=2835&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 43,
+      "details": { "cost": "9K AVG COST", "travelTime": "5h" }
+    },
+    "weekend_bengaluru_44": {
+      "title": "Ooty",
+      "image": "https://images.unsplash.com/photo-1559614430-c4d62359483c?q=80&w=2940&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 44,
+      "details": { "cost": "10K AVG COST", "travelTime": "6h" }
+    },
+    "weekend_bengaluru_45": {
+      "title": "Pondicherry",
+      "image": "https://images.unsplash.com/photo-1581333370612-8743133b3a37?q=80&w=2807&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 45,
+      "details": { "cost": "8K AVG COST", "travelTime": "6h" }
+    },
+    "weekend_bengaluru_46": {
+      "title": "Mysore",
+      "image": "https://images.unsplash.com/photo-1570020472426-5a3b04a8e268?q=80&w=2940&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 46,
+      "details": { "cost": "6K AVG COST", "travelTime": "3h" }
+    },
+    "weekend_pan_india_21": {
+      "title": "Rishikesh",
+      "image": "https://images.unsplash.com/photo-1596263592632-023910906322?q=80&w=2940&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 21,
+      "details": { "cost": "6K FLIGHTS", "travelTime": "1h" }
+    },
+    "weekend_pan_india_22": {
+      "title": "Goa",
+      "image": "https://images.unsplash.com/photo-1584791097929-aa825fe8e1e1?q=80&w=2787&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 22,
+      "details": { "cost": "5K FLIGHTS", "travelTime": "1h" }
+    },
+    "weekend_pan_india_23": {
+      "title": "Udaipur",
+      "image": "https://images.unsplash.com/photo-1596374004383-35f3f021c33a?q=80&w=2940&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 23,
+      "details": { "cost": "8K FLIGHTS", "travelTime": "1.5h" }
+    },
+    "weekend_pan_india_24": {
+      "title": "Darjeeling",
+      "image": "https://images.unsplash.com/photo-1547825079-56c636a6a592?q=80&w=2940&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 24,
+      "details": { "cost": "10K FLIGHTS", "travelTime": "2h" }
+    },
+    "weekend_pan_india_25": {
+      "title": "Shimla",
+      "image": "https://images.unsplash.com/photo-1593332219451-c03b154a441e?q=80&w=2787&auto=format&fit=crop",
+      "category": "weekend",
+      "order": 25,
+      "details": { "cost": "9K FLIGHTS", "travelTime": "1h" }
+    }
+  }
+}
