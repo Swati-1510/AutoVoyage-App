@@ -43,3 +43,5 @@ app-example
 /android
 
 serviceAccountKey.json
+
+env.ts

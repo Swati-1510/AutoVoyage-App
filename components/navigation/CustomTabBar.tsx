@@ -68,10 +68,10 @@ export const CustomTabBar = ({ state, descriptors, navigation }: BottomTabBarPro
     };
   });
 
-  const isFavoritesActive = state.routes[state.index].name === 'favorites';
+  const isHiddenTabActive = state.routes[state.index].name === 'favorites' || state.routes[state.index].name === 'chat';
 
-  if (isFavoritesActive) {
-    return null; // Hide the tab bar completely if favorites tab is active
+  if (isHiddenTabActive) {
+    return null; // Hide the tab bar completely if favorites or chat tab is active
   }
 
   return (
@@ -83,7 +83,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }: BottomTabBarPro
       <TouchableOpacity 
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          router.push('/(tabs)/assistant');
+          router.push('/chat');
         }}
         style={styles.centralButton}
       >
@@ -100,7 +100,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }: BottomTabBarPro
         {/* The Sliding Active Indicator */}
         <Animated.View style={[styles.activeIndicator, { width: tabWidth * 0.5 }, animatedSliderStyle]} />
 
-        {state.routes.map((route, index) => {
+        {state.routes.map((route: any, index: number) => {
           const isFocused = state.index === index;
           
           const onPress = () => {
@@ -115,7 +115,7 @@ export const CustomTabBar = ({ state, descriptors, navigation }: BottomTabBarPro
             }
           };
 
-          if (route.name === 'assistant') {
+          if (route.name === 'chat') {
             return <View key={route.key} style={[styles.tabItem, { width: tabWidth }]} />;
           }
 

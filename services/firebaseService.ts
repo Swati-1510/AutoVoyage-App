@@ -142,3 +142,43 @@ export const getFavoritedDestinations = async (
     return [];
   }
 };
+
+// 3.3 Booking Simulator
+export const createMockBooking = async (userId: string, flightDetails: any) => {
+  try {
+    // Generate a random 6-character PNR
+    const pnr = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const tripId = `trip_${Date.now()}`;
+
+    // Create the Transaction Object
+    const bookingData = {
+      userId: userId,
+      tripName: `Trip to ${flightDetails.arrival}`,
+      status: 'Upcoming', // Initial status
+      pnr: pnr,
+      createdAt: new Date(),
+      itinerary: [
+        {
+          type: 'flight',
+          title: `Flight to ${flightDetails.arrival}`,
+          startTime: new Date().toISOString(), // In real app, use actual flight date
+          details: {
+            from: flightDetails.departure,
+            to: flightDetails.arrival,
+            airline: flightDetails.airlineCode,
+            flightNo: flightDetails.flightNo,
+            price: flightDetails.price
+          }
+        }
+      ]
+    };
+
+    // Save to Firestore
+    await setDoc(doc(db, 'trips', tripId), bookingData);
+    return { success: true, pnr };
+
+  } catch (error) {
+    console.error("Booking Error:", error);
+    return { success: false };
+  }
+};

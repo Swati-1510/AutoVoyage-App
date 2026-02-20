@@ -12,7 +12,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="favorites" />
-      <Tabs.Screen name="assistant" />
+      <Tabs.Screen name="chat" options={{ headerShown: false }}/>
       <Tabs.Screen name="trips" />
       <Tabs.Screen name="profile" />
     </Tabs>

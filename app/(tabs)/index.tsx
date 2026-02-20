@@ -1,28 +1,27 @@
-import React, { useEffect, useState, useCallback } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  ImageBackground,
-  FlatList,
-  Image,
-  ActivityIndicator,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  getAllDestinations,
-  Destination,
-  addFavorite,
-  removeFavorite,
-  getFavoriteDestinationIds,
-} from "../../services/firebaseService";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  ImageBackground,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import theme from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
+import {
+  Destination,
+  addFavorite,
+  getAllDestinations,
+  getFavoriteDestinationIds,
+  removeFavorite,
+} from "../../services/firebaseService";
 import { getOptimizedUrl } from "../../utils/imageUtils"; // Import from new utility
 
 const HomeScreen = () => {
@@ -166,7 +165,7 @@ const HomeScreen = () => {
           </TouchableOpacity>
         </View>
         <TouchableOpacity
-          onPress={() => router.push("/(tabs)/assistant")}
+          onPress={() => router.push("/chat")}
           style={styles.searchBar}
         >
           <MaterialCommunityIcons

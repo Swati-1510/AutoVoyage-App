@@ -11,8 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import theme from "../../constants/theme";
-import { useAuth } from '../../context/AuthContext';
-
+import { useAuth } from "../../context/AuthContext";
 
 const mockUser = {
   name: "Alex Voyager",
@@ -28,9 +27,10 @@ const mockUser = {
 
 const ProfileScreen = () => {
   const { logout } = useAuth();
-  const router = useRouter(); 
+  const router = useRouter();
   const [seatPref, setSeatPref] = useState("Window");
   const [mealPref, setMealPref] = useState("Veg");
+  const { userProfile } = useAuth();
 
   return (
     <SafeAreaView style={styles.container}>
@@ -83,7 +83,22 @@ const ProfileScreen = () => {
         </View>
 
         <View style={styles.section}>
-          <TouchableOpacity style={styles.menuItem} onPress={() => router.push('/favorites')}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/document-vault" as any)}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <View style={[styles.iconBox, { backgroundColor: "#E6F4EA" }]}>
+                <Feather name="file-text" size={20} color="#365314" />
+              </View>
+              <Text style={styles.menuItemText}>Document Vault</Text>
+            </View>
+            <Feather name="chevron-right" size={20} color="gray" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/favorites")}
+          >
             <Text style={styles.menuItemText}>My Travel Journal</Text>
             <Feather
               name="chevron-right"
@@ -109,8 +124,7 @@ const ProfileScreen = () => {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.logoutButton}
-        onPress={logout}>
+        <TouchableOpacity style={styles.logoutButton} onPress={logout}>
           <Text style={styles.logoutButtonText}>LOG OUT</Text>
         </TouchableOpacity>
       </ScrollView>
@@ -126,6 +140,16 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: theme.colors.textDark,
   },
+
+  iconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 15,
+  },
+
   profileContainer: { alignItems: "center", padding: 16 },
   avatar: { width: 80, height: 80, borderRadius: 40, marginBottom: 15 },
   name: {

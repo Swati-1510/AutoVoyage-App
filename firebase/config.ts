@@ -1,5 +1,3 @@
-// In firebase/config.ts
-
 import { initializeApp, getApp, getApps, FirebaseApp } from "firebase/app";
 import { initializeAuth, getAuth, Auth } from 'firebase/auth';
 
@@ -9,10 +7,9 @@ import { initializeAuth, getAuth, Auth } from 'firebase/auth';
 //    TypeScript might be looking at the Web type definitions.
 // @ts-ignore
 import { getReactNativePersistence } from 'firebase/auth';
-
 import { getFirestore } from "firebase/firestore";
 import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
-
+import { getStorage } from "firebase/storage";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -44,3 +41,4 @@ if (!getApps().length) {
 
 export { auth };
 export const db = getFirestore(app);
+export const storage = getStorage(app); 

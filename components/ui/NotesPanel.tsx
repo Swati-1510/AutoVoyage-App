@@ -40,12 +40,12 @@ export const NotesPanel = ({ itemId, note, onNoteChange }: NotesPanelProps) => {
           <Text style={styles.headerText}>My Travel Journal</Text>
           {isEditing ? (
             <TouchableOpacity style={styles.button} onPress={handleSave}>
-              <MaterialCommunityIcons name="check" size={24} color={theme.colors.primary} />
+              <MaterialCommunityIcons name="check" size={24} color={theme.colors.primaryGold} />
               <Text style={styles.buttonText}>Save</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity style={styles.button} onPress={() => setIsEditing(true)}>
-              <MaterialCommunityIcons name="pencil" size={20} color={theme.colors.primary} />
+              <MaterialCommunityIcons name="pencil" size={20} color={theme.colors.primaryGold} />
               <Text style={styles.buttonText}>Edit</Text>
             </TouchableOpacity>
           )}
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   buttonText: {
     marginLeft: 8,
     fontWeight: 'bold',
-    color: theme.colors.primary,
+    color: theme.colors.primaryGold,
   },
   textBase: {
     fontSize: 16,

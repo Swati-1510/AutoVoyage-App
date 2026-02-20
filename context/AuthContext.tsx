@@ -18,9 +18,30 @@ import { getFavoriteDestinationIds } from '../services/firebaseService';
 
 WebBrowser.maybeCompleteAuthSession();
 
-interface UserProfile {
-  fullName?: string;
+// Define the FULL shape of the User Profile stored in Firestore
+export interface UserProfile {
   isOnboarded?: boolean;
+  email?: string;
+  fullName?: string; // From initial signup
+  // Nested object from Smart Profile
+  profile?: {
+    legalName?: string;
+    passportId?: string;
+    dob?: string;
+    gender?: string;
+    homeAirport?: string;
+    fullName?: string;
+  };
+  // Nested preferences from Smart Profile
+  preferences?: {
+    seat?: string;
+    meal?: string;
+    airline?: string;
+  };
+  // Chat history
+  currentChat?: any[]; 
+  // Wishlist notes
+  wishlistNotes?: { [key: string]: string };
 }
 
 interface AuthContextType {

@@ -15,7 +15,7 @@ function RootLayoutNav() {
   const router = useRouter();
 
   useEffect(() => {
-    const handleNavigation = async () => {
+    const handleNavigation = async () => {   
       // --- TEMPORARY FIX: UNCOMMENT THIS LINE TO RESET EVERYTHING ---
       // await AsyncStorage.clear();
       if (isLoading) return;
@@ -29,6 +29,13 @@ function RootLayoutNav() {
         currentRoute === 'login' || 
         currentRoute === 'signup';
 
+
+      const isDeepScreen = 
+        currentRoute === 'trip' || 
+        currentRoute === 'booking-modal' ||
+        currentRoute === 'success' ||
+        currentRoute === 'document-vault'; 
+
       // --- USER IS LOGGED IN ---
       if (user) {
         // Wait for profile to load from Firestore
@@ -38,7 +45,7 @@ function RootLayoutNav() {
           // Force new users to finish profile setup
           if (currentRoute !== 'SmartProfileScreen') router.replace('/SmartProfileScreen');
         } 
-        else if (!inTabsGroup) {
+        else if (!inTabsGroup && !isDeepScreen) {
           // Send completed users to Home
           router.replace('/(tabs)');
         }
