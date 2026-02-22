@@ -7,13 +7,14 @@
     "icon": "./assets/icon.png",
     "scheme": "autovoyagenew",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {},
       "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize",
       "predictiveBackGestureEnabled": false,
       "package": "com.swati_mahajan.AutoVoyageNew"
     },

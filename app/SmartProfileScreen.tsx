@@ -1,27 +1,28 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  SafeAreaView,
-  StyleSheet,
-  ScrollView,
-  Image,
-  Alert,
-  ActivityIndicator,
-} from "react-native";
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { doc, updateDoc } from "firebase/firestore";
-import { db } from "../firebase/config";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
+import { db } from "../firebase/config";
 
 const SmartProfileScreen = () => {
   const { user, refreshProfile } = useAuth();
   const [step, setStep] = useState(1);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [focusedInput, setFocusedInput] = useState<string>("legalName");
 
   const [formData, setFormData] = useState({
     legalName: "",
@@ -89,22 +90,37 @@ const SmartProfileScreen = () => {
       </View>
 
       <Text style={styles.inputLabel}>LEGAL NAME</Text>
-      <View style={styles.inputWrapper}>
+      <View
+        style={[
+          styles.inputWrapper,
+          focusedInput === "legalName" && styles.inputWrapperFocused,
+        ]}
+      >
         <TextInput
           style={styles.textInput}
           placeholder="As on Passport"
           value={formData.legalName}
           onChangeText={(t) => updateForm("legalName", t)}
+          autoFocus={true}
+          onFocus={() => setFocusedInput("legalName")}
+          onBlur={() => setFocusedInput("")}
         />
       </View>
 
       <Text style={styles.inputLabel}>PASSPORT NUMBER</Text>
-      <View style={styles.inputWrapper}>
+      <View
+        style={[
+          styles.inputWrapper,
+          focusedInput === "passportId" && styles.inputWrapperFocused,
+        ]}
+      >
         <TextInput
           style={styles.textInput}
           placeholder="X1234567"
           value={formData.passportId}
           onChangeText={(t) => updateForm("passportId", t)}
+          onFocus={() => setFocusedInput("passportId")}
+          onBlur={() => setFocusedInput("")}
         />
         <Feather name="lock" size={18} color="#A0A0A0" />
       </View>
@@ -113,13 +129,20 @@ const SmartProfileScreen = () => {
       <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
         <View style={{ width: "48%" }}>
           <Text style={styles.inputLabel}>DOB (DD/MM/YYYY)</Text>
-          <View style={styles.inputWrapper}>
+          <View
+            style={[
+              styles.inputWrapper,
+              focusedInput === "dob" && styles.inputWrapperFocused,
+            ]}
+          >
             <TextInput
               style={styles.textInput}
               placeholder="01/01/1990"
               value={formData.dob}
               onChangeText={(t) => updateForm("dob", t)}
               keyboardType="numeric"
+              onFocus={() => setFocusedInput("dob")}
+              onBlur={() => setFocusedInput("")}
             />
           </View>
         </View>
@@ -247,12 +270,19 @@ const SmartProfileScreen = () => {
 
       {/* NEW FIELD */}
       <Text style={styles.inputLabel}>PREFERRED AIRLINE</Text>
-      <View style={styles.inputWrapper}>
+      <View
+        style={[
+          styles.inputWrapper,
+          focusedInput === "airlinePreference" && styles.inputWrapperFocused,
+        ]}
+      >
         <TextInput
           style={styles.textInput}
           placeholder="e.g. Indigo, Emirates (Optional)"
           value={formData.airlinePreference}
           onChangeText={(t) => updateForm("airlinePreference", t)}
+          onFocus={() => setFocusedInput("airlinePreference")}
+          onBlur={() => setFocusedInput("")}
         />
       </View>
     </View>
@@ -267,13 +297,20 @@ const SmartProfileScreen = () => {
         <Text style={styles.cardTitle}>Home Base</Text>
       </View>
       <Text style={styles.inputLabel}>HOME AIRPORT CODE</Text>
-      <View style={styles.inputWrapper}>
+      <View
+        style={[
+          styles.inputWrapper,
+          focusedInput === "homeAirport" && styles.inputWrapperFocused,
+        ]}
+      >
         <TextInput
           style={styles.textInput}
           placeholder="e.g. BOM, DEL, DXB"
           autoCapitalize="characters"
           value={formData.homeAirport}
           onChangeText={(t) => updateForm("homeAirport", t)}
+          onFocus={() => setFocusedInput("homeAirport")}
+          onBlur={() => setFocusedInput("")}
         />
       </View>
       <View style={{ flexDirection: "row", marginTop: 10 }}>
@@ -385,9 +422,13 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "white",
     borderRadius: 20,
-    padding: 20,
+    padding: 24,
     width: "100%",
     marginBottom: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
     elevation: 3,
   },
   cardHeader: { flexDirection: "row", alignItems: "center", marginBottom: 20 },
@@ -413,21 +454,47 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F3F4F6",
+    backgroundColor: "#F9F9F9",
     borderRadius: 12,
     paddingHorizontal: 15,
     marginBottom: 15,
-    height: 50,
+    borderWidth: 1.5,
+    borderColor: "#EEF0F2",
+    height: 55,
+  },
+  inputWrapperFocused: {
+    borderColor: "#C5A24D",
+    backgroundColor: "#FFFCF5",
+    shadowColor: "#C5A24D",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
   },
   textInput: { flex: 1, height: "100%", fontSize: 16, color: "#4A2C2A" },
-  footer: { padding: 20, borderTopWidth: 1, borderTopColor: "#F3F4F6" },
+  footer: {
+    padding: 20,
+    borderTopWidth: 1,
+    borderTopColor: "#F3F4F6",
+    backgroundColor: "white",
+  },
   continueButton: {
     backgroundColor: "#C5A24D",
     borderRadius: 15,
     padding: 16,
     alignItems: "center",
+    shadowColor: "#C5A24D",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
   },
-  continueButtonText: { color: "#4A2C2A", fontWeight: "bold", fontSize: 16 },
+  continueButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 16,
+    letterSpacing: 1,
+  },
   optionSelector: { flexDirection: "row", marginBottom: 15 },
   optionButton: {
     flex: 1,

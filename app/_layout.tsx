@@ -1,11 +1,10 @@
-import React from 'react';
-import { Stack, useRouter, useSegments } from 'expo-router';
-import { useFonts } from 'expo-font';
-import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { AuthProvider, useAuth } from '../context/AuthContext';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useFonts } from 'expo-font';
+import { Stack, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import React, { useEffect } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider, useAuth } from '../context/AuthContext';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -34,7 +33,8 @@ function RootLayoutNav() {
         currentRoute === 'trip' || 
         currentRoute === 'booking-modal' ||
         currentRoute === 'success' ||
-        currentRoute === 'document-vault'; 
+        currentRoute === 'document-vault' ||
+        currentRoute === 'co-travelers'; 
 
       // --- USER IS LOGGED IN ---
       if (user) {

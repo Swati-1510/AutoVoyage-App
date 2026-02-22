@@ -1,29 +1,32 @@
-import React, { useState, useEffect, useRef } from "react";
+import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TextInput,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
   ActivityIndicator,
   Alert,
-  ScrollView,
+  FlatList,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
   TouchableWithoutFeedback,
+  View,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
-import theme from "../../constants/theme";
-import { runChat } from "../../services/geminiService";
-import { searchFlights } from "../../services/amadeusService";
-import { createMockBooking } from "../../services/firebaseService";
-import { useAuth } from "../../context/AuthContext";
-import { doc, updateDoc, getDoc } from "firebase/firestore";
-import { db } from "../../firebase/config";
-import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import theme from "../../constants/theme";
+import { useAuth } from "../../context/AuthContext";
+import { db } from "../../firebase/config";
+import { searchFlights } from "../../services/amadeusService";
+import {
+  createMockBooking,
+  getCoTravelers,
+} from "../../services/firebaseService";
+import { runChat } from "../../services/geminiService";
 
 interface Message {
   id: string;
@@ -32,7 +35,7 @@ interface Message {
   isTyping?: boolean;
 }
 
-const AssistantScreen = () => {
+export default function AssistantScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, userProfile } = useAuth();
@@ -41,6 +44,7 @@ const AssistantScreen = () => {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [flightResults, setFlightResults] = useState<any[] | null>(null);
+  const [companions, setCompanions] = useState<any[]>([]);
   const flatListRef = useRef<FlatList>(null);
 
   // 1. LOAD HISTORY
@@ -61,7 +65,7 @@ const AssistantScreen = () => {
               role: "model",
               parts: [
                 {
-                  text: `Good morning ${userProfile?.profile?.fullName?.split(" ")[0] || ""}! I am your AI travel concierge.`,
+                  text: `Good morning ${userProfile?.profile?.legalName?.split(" ")[0] || ""}! I am your AI travel concierge.`,
                 },
               ],
             },
@@ -73,7 +77,17 @@ const AssistantScreen = () => {
         setLoading(false);
       }
     };
+    const loadCompanions = async () => {
+      if (!user) return;
+      try {
+        const data = await getCoTravelers(user.uid);
+        setCompanions(data);
+      } catch (e) {
+        console.error("Failed to load companions", e);
+      }
+    };
     loadHistory();
+    loadCompanions();
   }, [user]);
 
   // 2. SAVE HISTORY
@@ -99,7 +113,7 @@ const AssistantScreen = () => {
         flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
       }, 100);
     }
-  }, [history, flightResults]); // Added flightResults to dependency to scroll when results appear
+  }, [history, flightResults]);
 
   const handleClearChat = () => {
     Alert.alert("New Chat", "Start a new planning session?", [
@@ -131,88 +145,134 @@ const AssistantScreen = () => {
       role: "user",
       parts: [{ text: textToSend }],
     };
-    const typingMessage: Message = {
-      id: "typing",
-      role: "model",
-      parts: [{ text: "..." }],
-      isTyping: true,
-    };
-
-    setHistory((prev) => [typingMessage, userMessage, ...prev]);
+    setHistory((prev) => [userMessage, ...prev]);
     setInput("");
     setLoading(true);
     setFlightResults(null);
 
     try {
       const apiHistory = history.filter((m) => !m.isTyping);
-      const responseText = await runChat(apiHistory, textToSend, userProfile);
+      const responseText = await runChat(
+        apiHistory,
+        textToSend,
+        userProfile,
+        companions,
+      );
       const cleanedResponse = responseText
         .replace(/```json/g, "")
         .replace(/```/g, "")
         .trim();
 
-      setHistory((prev) => {
-        const filtered = prev.filter((msg) => msg.id !== "typing");
-        if (
-          cleanedResponse.startsWith("{") &&
-          cleanedResponse.includes('"tool": "searchFlights"')
-        ) {
-          try {
-            const command = JSON.parse(cleanedResponse);
-            searchFlights(
-              command.origin,
-              command.destination,
-              command.date,
-            ).then((flights) => {
-              const reply: Message = {
-                id: String(Date.now() + 1),
-                role: "model",
-                parts: [
-                  {
-                    text:
-                      flights.length > 0
-                        ? `I found ${flights.length} options.`
-                        : "No flights found.",
-                  },
-                ],
-              };
-              if (flights.length > 0) setFlightResults(flights);
-              setHistory((curr) => [reply, ...filtered]);
-            });
-            return [
-              {
-                id: String(Date.now()),
-                role: "model",
-                parts: [{ text: "Searching flights..." }],
-              },
-              ...filtered,
-            ];
-          } catch (e) {
-            return [
-              {
-                id: String(Date.now()),
-                role: "model",
-                parts: [{ text: "Error parsing flight data." }],
-              },
-              ...filtered,
-            ];
-          }
-        }
-        return [
-          {
+      if (
+        cleanedResponse.startsWith("{") &&
+        cleanedResponse.includes('"tool": "searchFlights"')
+      ) {
+        const command = JSON.parse(cleanedResponse);
+
+        // --- NEW CLARIFICATION LOGIC ---
+        let missingInfo = [];
+        if (!command.origin) missingInfo.push("an origin city");
+        if (!command.destination) missingInfo.push("a destination city");
+        if (!command.date) missingInfo.push("a travel date");
+        if (!command.travelClass) missingInfo.push("a preferred cabin class");
+
+        if (missingInfo.length > 0) {
+          // If info is missing, ask the user for it.
+          const clarificationText = `I can help with that! Please tell me ${missingInfo.join(" and ")}.`;
+          const clarificationMsg: Message = {
             id: String(Date.now()),
             role: "model",
-            parts: [{ text: responseText }],
-          },
-          ...filtered,
-        ];
-      });
+            parts: [{ text: clarificationText }],
+          };
+          setHistory((prev) => [clarificationMsg, ...prev]);
+        } else {
+          // All info is present, execute the search.
+          const thinkingMsg: Message = {
+            id: String(Date.now()),
+            role: "model",
+            parts: [
+              {
+                text: `Searching flights from ${command.origin} to ${command.destination}...`,
+              },
+            ],
+          };
+          setHistory((prev) => [thinkingMsg, ...prev]);
+
+          searchFlights(
+            command.origin,
+            command.destination,
+            command.date,
+            command.travelClass,
+          ).then((flights) => {
+            // Remove thinking message and add results
+            setHistory((curr) =>
+              curr.filter((msg) => msg.id !== thinkingMsg.id),
+            );
+
+            if (flights.length > 0) {
+              setFlightResults(flights);
+              const successMsg: Message = {
+                id: String(Date.now() + 1),
+                role: "model",
+                parts: [{ text: `I found ${flights.length} great options.` }],
+              };
+              setHistory((curr) => [successMsg, ...curr]);
+            } else {
+              const failMsg: Message = {
+                id: String(Date.now() + 1),
+                role: "model",
+                parts: [{ text: `I couldn't find any flights.` }],
+              };
+              setHistory((curr) => [failMsg, ...curr]);
+            }
+          });
+        }
+      } else {
+        // Normal chat response
+        const aiMsg: Message = {
+          id: String(Date.now()),
+          role: "model",
+          parts: [{ text: responseText }],
+        };
+        setHistory((prev) => [aiMsg, ...prev]);
+      }
     } catch (error) {
-      setHistory((prev) => prev.filter((msg) => msg.id !== "typing"));
-      Alert.alert("Error", "Could not reach AI.");
+      // ... error handling
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleBook = async (flight: any) => {
+    if (!user) {
+      Alert.alert("Login Required", "You must be logged in to book a flight.");
+      return;
+    }
+    Alert.alert(
+      "Confirm Booking",
+      `Book flight ${flight.flightNo} for ${flight.price}?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Book Now",
+          onPress: async () => {
+            const result = await createMockBooking(user.uid, flight);
+            if (result.success) {
+              Alert.alert(
+                "Success!",
+                `Your flight has been booked. Your PNR is ${result.pnr}`,
+              );
+              setFlightResults(null);
+            } else {
+              Alert.alert(
+                "Booking Failed",
+                "Something went wrong. Please try again.",
+              );
+            }
+          },
+        },
+      ],
+    );
   };
 
   const renderMessage = ({ item }: { item: Message }) => {
@@ -239,18 +299,34 @@ const AssistantScreen = () => {
     if (!flightResults) return null;
     return (
       <View style={styles.resultsContainer}>
-        {flightResults.map((f, i) => (
-          <View key={i} style={styles.flightCard}>
-            <View>
-              <Text style={styles.flightRoute}>
-                {f.departure} ➔ {f.arrival}
+        {flightResults.map((flight, index) => (
+          <View key={index} style={styles.flightCard}>
+            <View style={{ flex: 1, marginRight: 10 }}>
+              <Text style={styles.airlineName}>
+                {flight.airlineName || flight.airlineCode}
               </Text>
+              <View style={styles.routePriceRow}>
+                <Text style={styles.flightRoute}>
+                  {flight.departure} ➔ {flight.arrival}
+                </Text>
+                <Text style={styles.flightPrice}>{flight.price}</Text>
+              </View>
               <Text style={styles.flightTime}>
-                {f.time} • {f.duration}
+                {flight.departureTime} - {flight.arrivalTime} ({flight.duration}
+                )
+              </Text>
+              <Text style={styles.flightDetails}>
+                {flight.numberOfStops === 0
+                  ? "Non-stop"
+                  : `${flight.numberOfStops} stop(s)`}{" "}
+                • {flight.cabinClass}
               </Text>
             </View>
-            <TouchableOpacity style={styles.bookButton}>
-              <Text style={styles.bookButtonText}>{f.price}</Text>
+            <TouchableOpacity
+              onPress={() => handleBook(flight)}
+              style={styles.bookButton}
+            >
+              <Feather name="chevron-right" size={24} color="white" />
             </TouchableOpacity>
           </View>
         ))}
@@ -273,18 +349,14 @@ const AssistantScreen = () => {
         </TouchableOpacity>
       </View>
 
-      {/* --- FIX IS HERE --- */}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        // On Android, use 'undefined' to let the OS handle resize natively.
-        // On iOS, use 'padding'.
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        // Offset accounts for the header height so input doesn't get hidden behind it on iOS
         keyboardVerticalOffset={Platform.OS === "ios" ? 60 : 0}
       >
         <View style={{ flex: 1 }}>
           <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <View style={{ flex: 1 }}> 
+            <View style={{ flex: 1 }}>
               <FlatList
                 ref={flatListRef}
                 data={history}
@@ -297,7 +369,6 @@ const AssistantScreen = () => {
             </View>
           </TouchableWithoutFeedback>
 
-          {/* Quick Suggestions */}
           {history.length < 3 && (
             <View style={styles.chipsContainer}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -316,12 +387,10 @@ const AssistantScreen = () => {
             </View>
           )}
 
-          {/* Input Field Area */}
           <View
             style={[
               styles.inputContainer,
-              // Only add bottom padding on iOS, Android handles it via windowSoftInputMode
-              { paddingBottom: Platform.OS === "ios" ? Math.max(insets.bottom, 15) : 15 },
+              { paddingBottom: Math.max(insets.bottom, 15) },
             ]}
           >
             <TextInput
@@ -345,7 +414,7 @@ const AssistantScreen = () => {
       </KeyboardAvoidingView>
     </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "white" },
@@ -356,13 +425,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     borderBottomWidth: 1,
     borderBottomColor: "#F0F0F0",
-    backgroundColor: "white", // Ensure header has background
+    backgroundColor: "white",
     zIndex: 10,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: "bold",
     color: theme.colors.textDark,
+    fontFamily: "PlayfairDisplay_700Bold",
   },
   iconButton: { padding: 8 },
   chatContainer: { paddingHorizontal: 20, paddingBottom: 10 },
@@ -388,7 +458,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     padding: 12,
-    backgroundColor: "white", // Ensure input background is white
+    backgroundColor: "white",
     borderTopWidth: 1,
     borderTopColor: "#F0F0F0",
   },
@@ -419,19 +489,56 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 3,
   },
-  flightRoute: { fontWeight: "bold", fontSize: 16 },
-  flightTime: { color: "gray", fontSize: 12 },
+  // --- NEW STYLES FOR THE DETAILED FLIGHT CARD ---
+  airlineName: {
+    fontSize: 16,
+    color: theme.colors.textDark,
+    fontWeight: "bold",
+  },
+  routePriceRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 8,
+  },
+  flightRoute: {
+    fontWeight: "bold",
+    fontSize: 20,
+    color: theme.colors.textDark,
+  },
+  flightPrice: {
+    fontWeight: "bold",
+    fontSize: 18,
+    color: theme.colors.primaryGold,
+  },
+  flightTime: { color: "gray", fontSize: 12, marginTop: 4 },
+  flightDetails: {
+    color: "gray",
+    fontSize: 12,
+    marginTop: 8,
+    fontStyle: "italic",
+  },
   bookButton: {
     backgroundColor: theme.colors.textDark,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    padding: 12,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
   },
   bookButtonText: { color: "white", fontWeight: "bold" },
-  chipsContainer: { paddingVertical: 10, paddingLeft: 20 },
+  chipsContainer: {
+    paddingVertical: 10,
+    paddingLeft: 20,
+    backgroundColor: "white",
+  },
   chip: {
-    padding: 8,
+    padding: 10,
     backgroundColor: "#F3F4F6",
     borderRadius: 20,
     marginRight: 8,
@@ -440,5 +547,3 @@ const styles = StyleSheet.create({
   },
   chipText: { fontSize: 12, fontWeight: "600" },
 });
-
-export default AssistantScreen;

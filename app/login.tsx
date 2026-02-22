@@ -1,178 +1,190 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-// 1. IMPORT useCallback from React
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
 import {
   ImageBackground,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
-  Platform,
-  KeyboardAvoidingView, // Added KeyboardAvoidingView
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { ScrollView } from 'react-native';
-import { useAuth } from '../context/AuthContext';
 import GoogleLogo from "../assets/icons/Google.svg";
 import theme from "../constants/theme";
+import { useAuth } from "../context/AuthContext";
 
 const bannerImage = {
   uri: "https://images.unsplash.com/photo-1594523164102-31518b04d458?q=80&w=2940&auto=format&fit=crop",
 };
 
-// 2. WRAP THE ENTIRE COMPONENT in React.memo
 const LoginScreen = React.memo(() => {
-  const { login,loginWithGoogle } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  // Removed focusedInput state
+  const { login, loginWithGoogle } = useAuth();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [focusedInput, setFocusedInput] = useState("email");
   const router = useRouter();
 
-  // Removed handleFocus and handleBlur useCallback definitions
-
- const handleLogin = async () => {
+  const handleLogin = async () => {
     if (!email || !password) {
-      alert('Please enter both email and password.');
+      alert("Please enter both email and password.");
       return;
     }
     try {
       await login(email, password);
-      // NO MANUAL REDIRECT NEEDED.
-      // The AuthProvider detects the login -> updates state.
-      // The _layout.tsx detects state -> checks Firestore -> redirects to Home or SmartProfile.
     } catch (error: any) {
       console.error(error);
-      alert('Login Failed: ' + error.message);
+      alert("Login Failed: " + error.message);
     }
   };
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
-      <KeyboardAvoidingView // Added KeyboardAvoidingView
+      <KeyboardAvoidingView
         style={styles.keyboardAvoidingView}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={0} // Adjust as needed
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={0}
       >
         <ScrollView
           contentContainerStyle={styles.scrollViewContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-            <ImageBackground
-              source={bannerImage}
-              style={styles.imageHeader}
-              resizeMode="cover"
-            >
-              <View style={styles.headerOverlay}>
-                <View style={styles.logoContainer}>
-                  <FontAwesome5
-                    name="plane-departure"
-                    size={16}
-                    color={theme.colors.primaryGold}
-                  />
-                  <Text style={styles.logoText}>AUTOVOYAGE</Text>
-                </View>
-                <View>
-                  <Text style={styles.welcomeTitle}>Welcome Back</Text>
-                  <Text style={styles.welcomeSubtitle}>
-                    Your luxury AI co-pilot awaits.
-                  </Text>
-                </View>
-              </View>
-            </ImageBackground>
-
-            <View style={styles.formContainer}>
-              <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  // Removed conditional focusedInput styling
-                ]}
-              >
-                <Feather name="mail" size={20} color={theme.colors.primaryGold} />
-                <TextInput
-                  onChangeText={setEmail} value={email}
-                  style={styles.textInput}
-                  placeholder="traveler@example.com"
-                  placeholderTextColor="#B0B0B0"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  // Removed onFocus and onBlur props
+          <ImageBackground
+            source={bannerImage}
+            style={styles.imageHeader}
+            resizeMode="cover"
+          >
+            <View style={styles.headerOverlay}>
+              <View style={styles.logoContainer}>
+                <FontAwesome5
+                  name="plane-departure"
+                  size={16}
+                  color={theme.colors.primaryGold}
                 />
+                <Text style={styles.logoText}>AUTOVOYAGE</Text>
               </View>
-
-              <Text style={styles.inputLabel}>PASSWORD</Text>
-              <View
-                style={[
-                  styles.inputWrapper,
-                  // Removed conditional focusedInput styling
-                ]}
-              >
-                <Feather name="lock" size={20} color={theme.colors.primaryGold} />
-                <TextInput
-                  onChangeText={setPassword} value={password}
-                  style={styles.textInput}
-                  placeholder="••••••••"
-                  placeholderTextColor="#B0B0B0"
-                  secureTextEntry
-                  // Removed onFocus and onBlur props
-                />
-                <Feather name="eye-off" size={20} color="#B0B0B0" />
-              </View>
-
-              <TouchableOpacity>
-                <Text style={styles.forgotPassword}>Forgot Password?</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.signInButton}
-                 onPress={handleLogin}            >
-                <Text style={styles.signInButtonText}>SIGN IN</Text>
-                <Feather
-                  name="arrow-right"
-                  size={20}
-                  color={theme.colors.textDark}
-                />
-              </TouchableOpacity>
-
-              <Text style={styles.separatorText}>OR CONTINUE WITH</Text>
-
-              <TouchableOpacity
-                style={styles.googleButton}
-                onPress={() => loginWithGoogle()}
-              >
-                <GoogleLogo width={22} height={22} />
-                <Text style={styles.googleButtonText}>GOOGLE</Text>
-              </TouchableOpacity>
-
-              <View style={styles.signUpContainer}>
-                <Text style={styles.signUpText}>Don&apos;t have an account?</Text>
-                <TouchableOpacity onPress={() => router.push("/signup")}>
-                  <Text style={styles.signUpLink}>Sign Up</Text>
-                </TouchableOpacity>
+              <View>
+                <Text style={styles.welcomeTitle}>Welcome Back</Text>
+                <Text style={styles.welcomeSubtitle}>
+                  Your luxury AI co-pilot awaits.
+                </Text>
               </View>
             </View>
+          </ImageBackground>
+
+          <View style={styles.formContainer}>
+            <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
+            <View
+              style={[
+                styles.inputWrapper,
+                focusedInput === "email" && styles.inputWrapperFocused,
+              ]}
+            >
+              <Feather
+                name="mail"
+                size={20}
+                color={
+                  focusedInput === "email"
+                    ? theme.colors.primaryGold
+                    : "#B0B0B0"
+                }
+              />
+              <TextInput
+                onChangeText={setEmail}
+                value={email}
+                style={styles.textInput}
+                placeholder="traveler@example.com"
+                placeholderTextColor="#B0B0B0"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoFocus={true}
+                onFocus={() => setFocusedInput("email")}
+                onBlur={() => setFocusedInput("")}
+              />
+            </View>
+
+            <Text style={styles.inputLabel}>PASSWORD</Text>
+            <View
+              style={[
+                styles.inputWrapper,
+                focusedInput === "password" && styles.inputWrapperFocused,
+              ]}
+            >
+              <Feather
+                name="lock"
+                size={20}
+                color={
+                  focusedInput === "password"
+                    ? theme.colors.primaryGold
+                    : "#B0B0B0"
+                }
+              />
+              <TextInput
+                onChangeText={setPassword}
+                value={password}
+                style={styles.textInput}
+                placeholder="••••••••"
+                placeholderTextColor="#B0B0B0"
+                secureTextEntry
+                onFocus={() => setFocusedInput("password")}
+                onBlur={() => setFocusedInput("")}
+              />
+              <Feather name="eye-off" size={20} color="#B0B0B0" />
+            </View>
+
+            <TouchableOpacity>
+              <Text style={styles.forgotPassword}>Forgot Password?</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.signInButton} onPress={handleLogin}>
+              <Text style={styles.signInButtonText}>SIGN IN</Text>
+              <Feather
+                name="arrow-right"
+                size={20}
+                color={theme.colors.textDark}
+              />
+            </TouchableOpacity>
+
+            <Text style={styles.separatorText}>OR CONTINUE WITH</Text>
+
+            <TouchableOpacity
+              style={styles.googleButton}
+              onPress={() => loginWithGoogle()}
+            >
+              <GoogleLogo width={22} height={22} />
+              <Text style={styles.googleButtonText}>GOOGLE</Text>
+            </TouchableOpacity>
+
+            <View style={styles.signUpContainer}>
+              <Text style={styles.signUpText}>Don&apos;t have an account?</Text>
+              <TouchableOpacity onPress={() => router.push("/signup")}>
+                <Text style={styles.signUpLink}>Sign Up</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 });
 
-LoginScreen.displayName = 'LoginScreen';
+LoginScreen.displayName = "LoginScreen";
 
 const styles = StyleSheet.create({
-  safeArea: { // New style for SafeAreaView
+  safeArea: {
     flex: 1,
     backgroundColor: theme.colors.background,
   },
-  keyboardAvoidingView: { // New style for KeyboardAvoidingView
+  keyboardAvoidingView: {
     flex: 1,
   },
-  scrollViewContent: { // New style for ScrollView's contentContainerStyle
+  scrollViewContent: {
     flexGrow: 1,
   },
   imageHeader: {
@@ -227,20 +239,21 @@ const styles = StyleSheet.create({
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "white",
+    backgroundColor: "#F9F9F9",
     borderRadius: 15,
     paddingHorizontal: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: "#F0F0F0",
-    height: 50,
+    height: 55,
   },
   inputWrapperFocused: {
     borderColor: theme.colors.primaryGold,
+    backgroundColor: "#FFFCF5",
     shadowColor: theme.colors.primaryGold,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 4,
   },
   textInput: {
     flex: 1,

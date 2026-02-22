@@ -1,22 +1,17 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import * as WebBrowser from 'expo-web-browser';
-import * as Google from 'expo-auth-session/providers/google';
-import { makeRedirectUri } from 'expo-auth-session';
-import { 
-  GoogleAuthProvider, 
-  onAuthStateChanged, 
-  signInWithCredential, 
-  signInWithEmailAndPassword, 
-  signOut, 
-  createUserWithEmailAndPassword,
-  User
-} from 'firebase/auth';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { auth, db } from '../firebase/config';
-import { getFavoriteDestinationIds } from '../services/firebaseService';
+import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
-WebBrowser.maybeCompleteAuthSession();
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+    createUserWithEmailAndPassword,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    signOut,
+    User
+} from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth, db } from '../firebase/config';
+
+
 
 // Define the FULL shape of the User Profile stored in Firestore
 export interface UserProfile {
@@ -88,20 +83,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [wishlistNotes, setWishlistNotes] = useState<{ [key: string]: string }>({});
   const [wishlistLoading, setWishlistLoading] = useState<boolean>(false);
 
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    iosClientId: '309635782435-baamiddck86uqn4n5pt70tn3ef19u8mv.apps.googleusercontent.com', // Replace with your actual ID
-    androidClientId: '309635782435-tbite6c5k8ud018i3vigch5eafnvh72j.apps.googleusercontent.com', // Replace with your actual ID
-    webClientId: '309635782435-baamiddck86uqn4n5pt70tn3ef19u8mv.apps.googleusercontent.com', // Replace with your actual ID
-    redirectUri: makeRedirectUri({ scheme: 'autovoyagenew' }),
-  });
 
-  useEffect(() => {
-    if (response?.type === 'success') {
-      const { id_token } = response.params;
-      const credential = GoogleAuthProvider.credential(id_token);
-      signInWithCredential(auth, credential).catch(error => console.error(error));
-    }
-  }, [response]);
 
   useEffect(() => {
     const checkFirstLaunch = async () => {
@@ -148,7 +130,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchUserData]);
 
   // --- ACTIONS ---
-  const loginWithGoogle = async () => { await promptAsync(); };
+  const loginWithGoogle = async () => { 
+    alert("Google login is temporarily disabled in development. Please use Email/Password."); 
+  };
 
   // FIX #3: Added types here
   const login = useCallback((email: string, password: string) => {

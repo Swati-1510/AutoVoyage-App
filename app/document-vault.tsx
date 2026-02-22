@@ -1,23 +1,22 @@
-import React, { useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  SafeAreaView,
-  StyleSheet,
-  TouchableOpacity,
-  FlatList,
-  Alert,
-  ActivityIndicator,
-  Linking,
-  Platform
-} from "react-native";
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import * as DocumentPicker from "expo-document-picker";
-import { doc, updateDoc, arrayUnion, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase/config";
-import { useAuth } from "../context/AuthContext";
+import { useRouter } from "expo-router";
+import { arrayUnion, doc, onSnapshot, updateDoc } from "firebase/firestore";
+import React, { useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    Platform,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import theme from "../constants/theme";
+import { useAuth } from "../context/AuthContext";
+import { db } from "../firebase/config";
 
 // --- CONFIGURATION ---
 const CLOUDINARY_CLOUD_NAME = "dyb0soujc";

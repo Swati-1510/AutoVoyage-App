@@ -16,7 +16,7 @@ const CARD_WIDTH = 280;
 const GAP_HORIZONTAL = 40; // Distance between cards
 const ITEM_WIDTH = CARD_WIDTH + GAP_HORIZONTAL; // Total width of a card including its margin
 
-const FavoritesScreen = () => {
+export default function FavoritesScreen() {
   const { 
     user, // Need user to fetch user-specific favorites
     wishlistLoading, 
@@ -290,5 +290,3 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
-
-export default FavoritesScreen;

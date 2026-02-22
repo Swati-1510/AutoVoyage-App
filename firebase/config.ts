@@ -1,17 +1,10 @@
-import { initializeApp, getApp, getApps, FirebaseApp } from "firebase/app";
-import { initializeAuth, getAuth, Auth } from 'firebase/auth';
-
-// 1. We import from 'firebase/auth' directly.
-// 2. We add @ts-ignore to suppress the "no exported member" error 
-//    because the function exists at runtime for React Native but 
-//    TypeScript might be looking at the Web type definitions.
-// @ts-ignore
-import { getReactNativePersistence } from 'firebase/auth';
-import { getFirestore } from "firebase/firestore";
 import ReactNativeAsyncStorage from '@react-native-async-storage/async-storage';
+import { FirebaseApp, getApp, getApps, initializeApp } from "firebase/app";
+// @ts-ignore
+import { Auth, getAuth, getReactNativePersistence, initializeAuth } from 'firebase/auth';
+import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
 
-// Your web app's Firebase configuration
 const firebaseConfig = {
   apiKey: "AIzaSyCamjzDRW6JBEFx8LYKjkg2kLuEdacF78Q", // It's generally safe to expose this key
   authDomain: "autovoyageapp.firebaseapp.com",
@@ -22,23 +15,28 @@ const firebaseConfig = {
   measurementId: "G-2TTPNMZGFT"
 };
 
+// Initialize Firebase App
 let app: FirebaseApp;
-let auth: Auth;
-
 if (!getApps().length) {
   app = initializeApp(firebaseConfig);
-  
-  // Initialize Auth with persistence
-  // The ignore ensures we can use the function even if TS complains
-  // @ts-ignore 
+} else {
+  app = getApp();
+}
+
+// Initialize Auth with persistence, handling HMR gracefully
+let auth: Auth;
+try {
+  // Always try to initialize auth with AsyncStorage first
   auth = initializeAuth(app, {
     persistence: getReactNativePersistence(ReactNativeAsyncStorage)
   });
-} else {
-  app = getApp();
+} catch (error) {
+  // If initializeAuth throws, it means auth is already initialized (e.g., during Fast Refresh)
   auth = getAuth(app);
 }
 
-export { auth };
-export const db = getFirestore(app);
-export const storage = getStorage(app); 
+const db = getFirestore(app);
+const storage = getStorage(app);
+
+export { auth, db, storage };
+

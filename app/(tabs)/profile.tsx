@@ -1,15 +1,15 @@
-import React, { useState } from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  Image,
-  TouchableOpacity,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import React, { useState } from "react";
+import {
+    Image,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import theme from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 
@@ -25,7 +25,7 @@ const mockUser = {
   ],
 };
 
-const ProfileScreen = () => {
+export default function ProfileScreen() {
   const { logout } = useAuth();
   const router = useRouter();
   const [seatPref, setSeatPref] = useState("Window");
@@ -92,6 +92,18 @@ const ProfileScreen = () => {
                 <Feather name="file-text" size={20} color="#365314" />
               </View>
               <Text style={styles.menuItemText}>Document Vault</Text>
+            </View>
+            <Feather name="chevron-right" size={20} color="gray" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => router.push("/co-travelers")}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <View style={[styles.iconBox, { backgroundColor: "#FFF9E6" }]}>
+                <Feather name="users" size={20} color="#C5A24D" />
+              </View>
+              <Text style={styles.menuItemText}>Travel Companions</Text>
             </View>
             <Feather name="chevron-right" size={20} color="gray" />
           </TouchableOpacity>
@@ -227,5 +239,3 @@ const styles = StyleSheet.create({
   logoutButton: { alignItems: "center", padding: 16 },
   logoutButtonText: { color: "red", fontWeight: "bold" },
 });
-
-export default ProfileScreen;

@@ -24,7 +24,7 @@ import {
 } from "../../services/firebaseService";
 import { getOptimizedUrl } from "../../utils/imageUtils"; // Import from new utility
 
-const HomeScreen = () => {
+export default function HomeScreen() {
   const router = useRouter();
   const { user, refreshFavorites } = useAuth(); // Import refreshFavorites
   const [trending, setTrending] = useState<Destination[]>([]);
@@ -542,6 +542,3 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
 });
-
-// ADD THIS LINE AT THE BOTTOM
-export default HomeScreen;

@@ -1,13 +1,13 @@
 // services/firebaseService.ts
 import {
   collection,
+  deleteDoc,
+  doc,
+  getDoc,
   getDocs,
   orderBy,
   query,
-  doc,
   setDoc,
-  deleteDoc,
-  getDoc,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 
@@ -180,5 +180,37 @@ export const createMockBooking = async (userId: string, flightDetails: any) => {
   } catch (error) {
     console.error("Booking Error:", error);
     return { success: false };
+  }
+};
+
+// --- CO-TRAVELERS ---
+export const getCoTravelers = async (userId: string): Promise<any[]> => {
+  try {
+    const travelersRef = collection(db, `users/${userId}/companions`);
+    const snapshot = await getDocs(travelersRef);
+    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+  } catch (error) {
+    console.error("Error fetching co-travelers:", error);
+    return [];
+  }
+};
+
+export const saveCoTraveler = async (userId: string, traveler: any): Promise<void> => {
+  try {
+    const travelerRef = doc(db, `users/${userId}/companions`, traveler.id);
+    await setDoc(travelerRef, traveler);
+  } catch (error) {
+    console.error("Error saving co-traveler:", error);
+    throw error;
+  }
+};
+
+export const deleteCoTraveler = async (userId: string, travelerId: string): Promise<void> => {
+  try {
+    const travelerRef = doc(db, `users/${userId}/companions`, travelerId);
+    await deleteDoc(travelerRef);
+  } catch (error) {
+    console.error("Error deleting co-traveler:", error);
+    throw error;
   }
 };
