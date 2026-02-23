@@ -22,10 +22,7 @@ import theme from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 import { db } from "../../firebase/config";
 import { searchFlights } from "../../services/amadeusService";
-import {
-  createMockBooking,
-  getCoTravelers,
-} from "../../services/firebaseService";
+import { getCoTravelers } from "../../services/firebaseService";
 import { runChat } from "../../services/geminiService";
 
 interface Message {
@@ -248,31 +245,14 @@ export default function AssistantScreen() {
       Alert.alert("Login Required", "You must be logged in to book a flight.");
       return;
     }
-    Alert.alert(
-      "Confirm Booking",
-      `Book flight ${flight.flightNo} for ${flight.price}?`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Book Now",
-          onPress: async () => {
-            const result = await createMockBooking(user.uid, flight);
-            if (result.success) {
-              Alert.alert(
-                "Success!",
-                `Your flight has been booked. Your PNR is ${result.pnr}`,
-              );
-              setFlightResults(null);
-            } else {
-              Alert.alert(
-                "Booking Failed",
-                "Something went wrong. Please try again.",
-              );
-            }
-          },
-        },
-      ],
-    );
+
+    // Convert flight object to a string so it can be passed as a route param
+    const flightParam = encodeURIComponent(JSON.stringify(flight));
+
+    router.push({
+      pathname: "/booking-modal",
+      params: { flightData: flightParam },
+    });
   };
 
   const renderMessage = ({ item }: { item: Message }) => {

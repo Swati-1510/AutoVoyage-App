@@ -10,7 +10,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import theme from "../../constants/theme";
@@ -116,7 +116,11 @@ export default function HomeScreen() {
         <View style={styles.trendingDetails}>
           <Text style={styles.trendingTitle}>{item.title}</Text>
           <View style={styles.trendingInfoContainer}>
-            <MaterialCommunityIcons name="airplane" size={14} color={theme.colors.textGray} />
+            <MaterialCommunityIcons
+              name="airplane"
+              size={14}
+              color={theme.colors.textGray}
+            />
             <Text style={styles.trendingInfo}>
               {item.details?.flight} • {item.details?.nights}
             </Text>
@@ -177,14 +181,19 @@ export default function HomeScreen() {
           <Feather name="mic" size={20} color={theme.colors.textDark} />
         </TouchableOpacity>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            Trending Now 
-          </Text>
-          <TouchableOpacity>
+          <Text style={styles.sectionTitle}>Trending Now</Text>
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: "/category/[name]",
+                params: { name: "Trending" },
+              })
+            }
+          >
             <Text style={styles.seeAllText}>SEE ALL</Text>
           </TouchableOpacity>
         </View>
-        
+
         <FlatList
           data={trending}
           renderItem={renderTrendingItem}
@@ -290,7 +299,7 @@ export default function HomeScreen() {
           )}
           <TouchableOpacity
             style={[styles.getawayCard, styles.viewAllCard]}
-            onPress={() => router.push("/weekend-getaways")}
+            onPress={() => router.push("/explore")}
           >
             <View style={styles.viewAllIconContainer}>
               <Feather
@@ -305,7 +314,7 @@ export default function HomeScreen() {
       </ScrollView>
     </SafeAreaView>
   );
-};
+}
 
 // ... ALL YOUR STYLES FROM THE PREVIOUS RESPONSE GO HERE ...
 const styles = StyleSheet.create({
@@ -385,13 +394,14 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: theme.colors.textDark,
   },
-  seeAllText: { 
-    color: theme.colors.primaryGold, 
-    fontWeight: "bold" },
+  seeAllText: {
+    color: theme.colors.primaryGold,
+    fontWeight: "bold",
+  },
   trendingCard: {
     marginRight: 15,
     width: 250,
-    height:410,
+    height: 410,
     backgroundColor: "white",
     borderRadius: 24,
     elevation: 3,

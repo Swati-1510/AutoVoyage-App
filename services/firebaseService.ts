@@ -55,6 +55,29 @@ export const getAllDestinations = async (): Promise<Destination[]> => {
   }
 };
 
+// Function to fetch a single destination by ID
+export const getDestinationById = async (
+  id: string,
+): Promise<Destination | null> => {
+  try {
+    const docRef = doc(db, "destinations", id);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      return {
+        id: docSnap.id,
+        ...docSnap.data(),
+      } as Destination;
+    } else {
+      console.log(`No destination found with ID: ${id}`);
+      return null;
+    }
+  } catch (error) {
+    console.error(`Error fetching destination ${id}:`, error);
+    return null;
+  }
+};
+
 // Function to add a destination to user's favorites
 export const addFavorite = async (
   userId: string,
@@ -66,7 +89,9 @@ export const addFavorite = async (
       destinationId,
       favoritedAt: new Date().toISOString(),
     });
-    console.log(`Destination ${destinationId} added to favorites for user ${userId}`);
+    console.log(
+      `Destination ${destinationId} added to favorites for user ${userId}`,
+    );
   } catch (error) {
     console.error("Error adding favorite:", error);
     throw error;
@@ -81,7 +106,9 @@ export const removeFavorite = async (
   try {
     const favoriteRef = doc(db, `users/${userId}/favorites/${destinationId}`);
     await deleteDoc(favoriteRef);
-    console.log(`Destination ${destinationId} removed from favorites for user ${userId}`);
+    console.log(
+      `Destination ${destinationId} removed from favorites for user ${userId}`,
+    );
   } catch (error) {
     console.error("Error removing favorite:", error);
     throw error;
@@ -154,12 +181,12 @@ export const createMockBooking = async (userId: string, flightDetails: any) => {
     const bookingData = {
       userId: userId,
       tripName: `Trip to ${flightDetails.arrival}`,
-      status: 'Upcoming', // Initial status
+      status: "Upcoming", // Initial status
       pnr: pnr,
       createdAt: new Date(),
       itinerary: [
         {
-          type: 'flight',
+          type: "flight",
           title: `Flight to ${flightDetails.arrival}`,
           startTime: new Date().toISOString(), // In real app, use actual flight date
           details: {
@@ -167,16 +194,15 @@ export const createMockBooking = async (userId: string, flightDetails: any) => {
             to: flightDetails.arrival,
             airline: flightDetails.airlineCode,
             flightNo: flightDetails.flightNo,
-            price: flightDetails.price
-          }
-        }
-      ]
+            price: flightDetails.price,
+          },
+        },
+      ],
     };
 
     // Save to Firestore
-    await setDoc(doc(db, 'trips', tripId), bookingData);
+    await setDoc(doc(db, "trips", tripId), bookingData);
     return { success: true, pnr };
-
   } catch (error) {
     console.error("Booking Error:", error);
     return { success: false };
@@ -188,14 +214,17 @@ export const getCoTravelers = async (userId: string): Promise<any[]> => {
   try {
     const travelersRef = collection(db, `users/${userId}/companions`);
     const snapshot = await getDocs(travelersRef);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   } catch (error) {
     console.error("Error fetching co-travelers:", error);
     return [];
   }
 };
 
-export const saveCoTraveler = async (userId: string, traveler: any): Promise<void> => {
+export const saveCoTraveler = async (
+  userId: string,
+  traveler: any,
+): Promise<void> => {
   try {
     const travelerRef = doc(db, `users/${userId}/companions`, traveler.id);
     await setDoc(travelerRef, traveler);
@@ -205,7 +234,10 @@ export const saveCoTraveler = async (userId: string, traveler: any): Promise<voi
   }
 };
 
-export const deleteCoTraveler = async (userId: string, travelerId: string): Promise<void> => {
+export const deleteCoTraveler = async (
+  userId: string,
+  travelerId: string,
+): Promise<void> => {
   try {
     const travelerRef = doc(db, `users/${userId}/companions`, travelerId);
     await deleteDoc(travelerRef);
