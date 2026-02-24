@@ -112,3 +112,101 @@ export const searchFlights = async (
     return [];
   }
 };
+
+// 4. Hotel Search Engine
+export const searchHotels = async (
+  cityCode: string,
+  checkInDate: string,
+  checkOutDate: string,
+  guests: number,
+) => {
+  if (!accessToken) await getAuthToken();
+
+  try {
+    // Step 1: Get Hotel IDs for the given city
+    const hotelListUrl = `${BASE_URL}/v1/reference-data/locations/hotels/by-city?cityCode=${cityCode}&radius=5&radiusUnit=KM`;
+    let listResponse = await fetch(hotelListUrl, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
+    if (listResponse.status === 401) {
+      // Token expired, refresh and retry once
+      await getAuthToken();
+      listResponse = await fetch(hotelListUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+    }
+
+    const listData = await listResponse.json();
+    if (!listData.data || listData.data.length === 0) return [];
+
+    // Extract up to 5 hotel IDs to keep requests manageable
+    const hotelsToCheck = listData.data.slice(0, 5);
+
+    // Step 2: Get Offers for those Hotel IDs individually (to avoid test-environment batch failures)
+    // Promise.allSettled allows some to fail (e.g., 400 Invalid Property Code) while others succeed
+    const offerPromises = hotelsToCheck.map((hotel: any) => {
+      const offersUrl = `${BASE_URL}/v3/shopping/hotel-offers?hotelIds=${hotel.hotelId}&checkInDate=${checkInDate}&checkOutDate=${checkOutDate}&adults=${guests}&currency=INR`;
+      return fetch(offersUrl, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }).then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      });
+    });
+
+    const offerResults = await Promise.allSettled(offerPromises);
+
+    const validHotels: any[] = [];
+
+    // Step 3: Format the response
+    offerResults.forEach((result, index) => {
+      if (
+        result.status === "fulfilled" &&
+        result.value.data &&
+        result.value.data.length > 0
+      ) {
+        const hotelData = result.value.data[0]; // first hotel returned
+        const offer =
+          hotelData.offers && hotelData.offers.length > 0
+            ? hotelData.offers[0]
+            : null;
+
+        validHotels.push({
+          id: hotelData.hotel.hotelId,
+          name: hotelData.hotel.name,
+          price: offer ? `₹${offer.price.total}` : "N/A",
+          address: hotelData.hotel.address
+            ? `${hotelData.hotel.address.cityName}`
+            : "N/A",
+          rating: hotelData.hotel.rating
+            ? `${hotelData.hotel.rating} stars`
+            : "Unrated",
+          guests: offer?.guests?.adults || guests,
+          checkInDate: offer?.checkInDate || checkInDate,
+          checkOutDate: offer?.checkOutDate || checkOutDate,
+        });
+      } else if (
+        result.status === "fulfilled" &&
+        (!result.value.data || result.value.data.length === 0)
+      ) {
+        // Provide fallback if the property exists but has no active offers
+        validHotels.push({
+          id: hotelsToCheck[index].hotelId,
+          name: hotelsToCheck[index].name,
+          price: "Sold Out / No Offers",
+          address: cityCode,
+          rating: "Unrated",
+          guests: guests,
+          checkInDate: checkInDate,
+          checkOutDate: checkOutDate,
+        });
+      }
+    });
+
+    return validHotels;
+  } catch (error) {
+    console.error("Hotel Search Error:", error);
+    return [];
+  }
+};

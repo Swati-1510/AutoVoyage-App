@@ -102,7 +102,7 @@ export default function TripDetailsScreen() {
           style={styles.heroImage}
         >
           <LinearGradient
-            colors={["rgba(0,0,0,0.5)", "transparent", "rgba(0,0,0,0.8)"]}
+            colors={["rgba(0,0,0,0.3)", "rgba(0,0,0,0.1)", "rgba(0,0,0,0.95)"]}
             style={styles.gradientOverlay}
           />
 
@@ -127,6 +127,13 @@ export default function TripDetailsScreen() {
           </View>
 
           <View style={styles.heroTitleContainer}>
+            {destination.category && (
+              <View style={styles.categoryPill}>
+                <Text style={styles.categoryText}>
+                  {destination.category.toUpperCase()}
+                </Text>
+              </View>
+            )}
             <Text style={styles.heroTitle}>{destination.title}</Text>
           </View>
         </ImageBackground>
@@ -156,6 +163,18 @@ export default function TripDetailsScreen() {
                 />
                 <Text style={styles.statText}>
                   {destination.details.travelTime}
+                </Text>
+              </View>
+            )}
+            {destination.details?.flight && (
+              <View style={styles.statTag}>
+                <Ionicons
+                  name="airplane"
+                  size={16}
+                  color={theme.colors.primaryGold}
+                />
+                <Text style={styles.statText}>
+                  {destination.details.flight}
                 </Text>
               </View>
             )}
@@ -202,16 +221,30 @@ export default function TripDetailsScreen() {
       <View
         style={[styles.stickyFooter, { paddingBottom: insets.bottom + 20 }]}
       >
-        <View>
-          <Text style={styles.priceLabel}>Total Price</Text>
-          <Text style={styles.priceValue}>
+        <View style={styles.priceContainer}>
+          <Text style={styles.priceLabel} numberOfLines={1}>
+            Total Package Price
+          </Text>
+          <Text
+            style={styles.priceValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             {destination.details?.price || "₹0"}
+            <Text style={styles.priceSuffix}> / person</Text>
           </Text>
         </View>
 
         <TouchableOpacity style={styles.bookButton} onPress={handleBookNow}>
-          <Text style={styles.bookButtonText}>BOOK NOW</Text>
-          <Feather name="arrow-right" size={18} color="white" />
+          <LinearGradient
+            colors={[theme.colors.primaryGold, "#C6A052"]}
+            style={styles.bookButtonGradient}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+          >
+            <Text style={styles.bookButtonText}>BOOK NOW</Text>
+            <Feather name="arrow-right" size={18} color="white" />
+          </LinearGradient>
         </TouchableOpacity>
       </View>
     </View>
@@ -254,80 +287,100 @@ const styles = StyleSheet.create({
   },
   heroTitleContainer: {
     paddingHorizontal: 20,
-    paddingBottom: 40, // Space for the overlapping sheet
+    paddingBottom: 45, // Space for the overlapping sheet
+  },
+  categoryPill: {
+    backgroundColor: "rgba(255,255,255,0.15)",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    alignSelf: "flex-start",
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.4)",
+  },
+  categoryText: {
+    color: "#FFF",
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 2,
   },
   heroTitle: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 36,
+    fontSize: 44,
     color: "#FFFFFF",
-    textShadowColor: "rgba(0, 0, 0, 0.75)",
+    textShadowColor: "rgba(0, 0, 0, 0.6)",
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
+    textShadowRadius: 8,
+    lineHeight: 52,
   },
   contentSheet: {
     flex: 1,
-    backgroundColor: theme.colors.background,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    marginTop: -30,
-    paddingTop: 30,
-    paddingHorizontal: 24,
+    backgroundColor: "#FDFBF7",
+    borderTopLeftRadius: 40,
+    borderTopRightRadius: 40,
+    marginTop: -40,
+    paddingTop: 40,
+    paddingHorizontal: 28,
   },
   statsRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 12,
-    marginBottom: 30,
+    marginBottom: 35,
   },
   statTag: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F9F9F9",
+    backgroundColor: "#F7F5F0",
     paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "#EEF0F2",
+    paddingVertical: 12,
+    borderRadius: 12,
   },
   statText: {
     marginLeft: 8,
     fontSize: 14,
-    fontWeight: "600",
-    color: theme.colors.textDark,
+    fontWeight: "700",
+    color: "#4A3B32",
   },
   section: {
-    marginBottom: 30,
+    marginBottom: 35,
   },
   sectionTitle: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 20,
-    color: theme.colors.textDark,
+    fontSize: 26,
+    color: "#4A3B32",
     marginBottom: 16,
+    letterSpacing: 0.5,
   },
   descriptionText: {
-    fontSize: 15,
-    color: theme.colors.textGray,
-    lineHeight: 24,
-    letterSpacing: 0.2,
+    fontSize: 16,
+    color: "#7E756D",
+    lineHeight: 28,
+    letterSpacing: 0.3,
   },
   highlightRow: {
     flexDirection: "row",
     alignItems: "flex-start",
-    marginBottom: 12,
+    marginBottom: 16,
+    backgroundColor: "#F9F9F9",
+    padding: 16,
+    borderRadius: 12,
   },
   bulletDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: theme.colors.primaryGold,
-    marginTop: 8,
-    marginRight: 12,
+    marginTop: 6,
+    marginRight: 16,
   },
   highlightText: {
     flex: 1,
     fontSize: 15,
     color: theme.colors.textDark,
     lineHeight: 22,
+    fontWeight: "500",
   },
   stickyFooter: {
     position: "absolute",
@@ -338,47 +391,55 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 24,
+    paddingHorizontal: 20,
     paddingTop: 20,
     borderTopWidth: 1,
-    borderTopColor: "#F0F0F0",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -10 },
-    shadowOpacity: 0.05,
-    shadowRadius: 20,
-    elevation: 15,
+    borderTopColor: "rgba(0,0,0,0.05)",
+  },
+  priceContainer: {
+    flex: 1,
+    marginRight: 12,
   },
   priceLabel: {
     fontSize: 12,
-    color: theme.colors.textGray,
+    color: "#9A938C",
     textTransform: "uppercase",
     letterSpacing: 1,
     marginBottom: 4,
+    fontWeight: "700",
   },
   priceValue: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 24,
-    color: theme.colors.textDark,
+    fontSize: 30,
+    color: "#3D2B1F",
+  },
+  priceSuffix: {
+    fontFamily: "System",
+    fontSize: 16,
+    color: "#7E756D",
+    fontWeight: "500",
   },
   bookButton: {
+    shadowColor: theme.colors.primaryGold,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 8,
+    flexShrink: 0,
+  },
+  bookButtonGradient: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: theme.colors.primaryGold,
-    paddingHorizontal: 28,
-    paddingVertical: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     borderRadius: 16,
-    shadowColor: theme.colors.primaryGold,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
   },
   bookButtonText: {
     color: "#FFF",
     fontSize: 14,
     fontWeight: "bold",
-    letterSpacing: 1,
-    marginRight: 8,
+    letterSpacing: 1.2,
+    marginRight: 6,
   },
   errorText: {
     marginTop: 16,

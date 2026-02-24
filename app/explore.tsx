@@ -58,20 +58,113 @@ export default function ExploreScreen() {
     fetchDestinations();
   }, []);
 
-  // 2. Search Filter: Update filtered list when searchText changing
+  // 2. Search & Chip Filter: Update filtered list when searchText or activeChip changes
   useEffect(() => {
-    if (!searchText.trim()) {
-      setFilteredDestinations(allDestinations);
-      return;
+    let filtered = allDestinations;
+
+    // Filter by chip category
+    if (activeChip !== "All") {
+      // Map UI chips to logical categories (e.g. "Beaches" -> "beach")
+      const chipToCategoryMap: Record<string, string> = {
+        Beaches: "beach",
+        Mountains: "mountain",
+        Cities: "city",
+        Cultural: "culture",
+        Adventure: "adventure",
+      };
+
+      const targetCategory =
+        chipToCategoryMap[activeChip] || activeChip.toLowerCase();
+
+      filtered = filtered.filter((dest) => {
+        const title = (dest.title || "").toLowerCase();
+
+        // Smart heuristic mapping since DB descriptions are empty
+        if (targetCategory === "mountain") {
+          const mountainKeywords = [
+            "himachal",
+            "uttarakhand",
+            "kashmir",
+            "darjeeling",
+            "ladakh",
+            "nainital",
+            "arunachal",
+            "meghalaya",
+            "spiti",
+            "mussoorie",
+            "munnar",
+            "wayanad",
+            "ooty",
+          ];
+          if (mountainKeywords.some((kw) => title.includes(kw))) return true;
+        } else if (targetCategory === "beach") {
+          const beachKeywords = [
+            "goa",
+            "kerala",
+            "maldives",
+            "mauritius",
+            "alibaug",
+            "gokarna",
+            "puri",
+            "andaman",
+            "bali",
+          ];
+          if (beachKeywords.some((kw) => title.includes(kw))) return true;
+        } else if (targetCategory === "culture") {
+          const cultureKeywords = [
+            "rajasthan",
+            "varanasi",
+            "hampi",
+            "mysore",
+            "konark",
+            "khajuraho",
+            "japan",
+            "france",
+            "madurai",
+            "thanjavur",
+            "amritsar",
+          ];
+          if (cultureKeywords.some((kw) => title.includes(kw))) return true;
+        } else if (targetCategory === "city") {
+          const cityKeywords = [
+            "london",
+            "dubai",
+            "new york",
+            "tokyo",
+            "singapore",
+            "paris",
+            "chandigarh",
+            "hyderabad",
+            "kolkata",
+          ];
+          if (cityKeywords.some((kw) => title.includes(kw))) return true;
+        }
+
+        const textToSearch = [
+          dest.category || "",
+          dest.title || "",
+          dest.description || "",
+          ...(dest.highlights || []),
+        ]
+          .join(" ")
+          .toLowerCase();
+
+        return textToSearch.includes(targetCategory);
+      });
     }
 
-    const lowerSearch = searchText.toLowerCase();
-    const filtered = allDestinations.filter((dest) =>
-      dest.title.toLowerCase().includes(lowerSearch),
-    );
+    // Further filter by search text
+    if (searchText.trim()) {
+      const lowerSearch = searchText.toLowerCase();
+      filtered = filtered.filter(
+        (dest) =>
+          dest.title.toLowerCase().includes(lowerSearch) ||
+          (dest.description || "").toLowerCase().includes(lowerSearch),
+      );
+    }
 
     setFilteredDestinations(filtered);
-  }, [searchText, allDestinations]);
+  }, [searchText, activeChip, allDestinations]);
 
   // Render individual grid item
   const renderDestination = ({ item }: { item: Destination }) => (
@@ -96,7 +189,9 @@ export default function ExploreScreen() {
     <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Explore All</Text>
+        <Text style={styles.headerTitle}>
+          Explore All
+        </Text>
       </View>
 
       {/* Search Input Bar */}
@@ -156,9 +251,10 @@ export default function ExploreScreen() {
         </View>
       ) : filteredDestinations.length === 0 ? (
         <View style={styles.centerContainer}>
-          <Feather name="map" size={48} color={theme.colors.textGray} />
+          <Feather name="map" size={48} color={"#9A938C"} />
           <Text style={styles.emptyText}>
-            No destinations found for "{searchText}".
+            No destinations found for "
+            {activeChip !== "All" ? activeChip : searchText}".
           </Text>
         </View>
       ) : (
@@ -180,17 +276,20 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
+    backgroundColor: "#FCFCF5", // Warm off-white from mockup
   },
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 10,
+    paddingHorizontal: 28,
+    paddingTop: 16,
     paddingBottom: 10,
   },
   headerTitle: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 32,
-    color: theme.colors.textDark,
+    fontSize: 36,
+    color: "#4A3B32", // Deep brown
+  },
+  headerTitleLight: {
+    fontFamily: "PlayfairDisplay_400Regular",
   },
   searchContainer: {
     flexDirection: "row",
@@ -199,23 +298,24 @@ const styles = StyleSheet.create({
     marginHorizontal: 24,
     marginVertical: 15,
     paddingHorizontal: 16,
-    height: 55,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "#EEF0F2",
+    height: 52,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E5E3DB",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
   },
   searchIcon: {
     marginRight: 10,
+    color: "#9A938C",
   },
   searchInput: {
     flex: 1,
     fontSize: 16,
-    color: theme.colors.textDark,
+    color: "#4A3B32",
     height: "100%",
   },
   chipsWrapper: {
@@ -223,7 +323,7 @@ const styles = StyleSheet.create({
   },
   chipsContainer: {
     paddingHorizontal: 24,
-    columnGap: 10,
+    columnGap: 12,
   },
   chip: {
     paddingHorizontal: 20,
@@ -231,20 +331,26 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "white",
     borderWidth: 1,
-    borderColor: "#EEF0F2",
+    borderColor: "#E5E3DB",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 4,
+    elevation: 1,
   },
   chipActive: {
-    backgroundColor: theme.colors.primaryGold,
-    borderColor: theme.colors.primaryGold,
+    backgroundColor: "#D4A373", // Mustard/Gold from mockup
+    borderColor: "#D4A373",
   },
   chipText: {
     fontSize: 14,
-    color: theme.colors.textDark,
+    color: "#4A3B32",
     fontWeight: "600",
+    letterSpacing: 0.2,
   },
   chipTextActive: {
     color: "#FFF",
-    fontWeight: "bold",
+    fontWeight: "700",
   },
   centerContainer: {
     flex: 1,

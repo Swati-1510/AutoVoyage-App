@@ -1,0 +1,13 @@
+{
+  "errors": [
+    {
+      "code": 1257,
+      "title": "INVALID PROPERTY CODE",
+      "status": 400,
+      "detail": "Provider Error - INVALID PROPERTY CODE",
+      "source": {
+        "parameter": "hotelIds=QISLV055"
+      }
+    }
+  ]
+}
