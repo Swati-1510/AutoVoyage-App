@@ -4,7 +4,7 @@ import { db } from "./firebase/config";
 
 async function inspectData() {
   const snapshot = await getDocs(collection(db, "destinations"));
-  const items = [];
+  const items: any[] = [];
   snapshot.forEach((doc) => {
     const data = doc.data();
     items.push({

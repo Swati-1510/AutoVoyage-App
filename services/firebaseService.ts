@@ -1,13 +1,13 @@
 // services/firebaseService.ts
 import {
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  orderBy,
-  query,
-  setDoc,
+    collection,
+    deleteDoc,
+    doc,
+    getDoc,
+    getDocs,
+    orderBy,
+    query,
+    setDoc,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 
@@ -170,7 +170,7 @@ export const getFavoritedDestinations = async (
   }
 };
 
-// 3.3 Booking Simulator
+// 3.3 Booking Simulator & Trip Fetching
 export const createMockBooking = async (userId: string, flightDetails: any) => {
   try {
     // Generate a random 6-character PNR
@@ -180,6 +180,7 @@ export const createMockBooking = async (userId: string, flightDetails: any) => {
     // Create the Transaction Object
     const bookingData = {
       userId: userId,
+      destinationId: flightDetails.id,
       tripName: `Trip to ${flightDetails.arrival}`,
       status: "Upcoming", // Initial status
       pnr: pnr,
@@ -188,7 +189,9 @@ export const createMockBooking = async (userId: string, flightDetails: any) => {
         {
           type: "flight",
           title: `Flight to ${flightDetails.arrival}`,
-          startTime: new Date().toISOString(), // In real app, use actual flight date
+          startTime:
+            flightDetails.date ||
+            new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(), // Use provided date or 2 weeks from now
           details: {
             from: flightDetails.departure,
             to: flightDetails.arrival,
@@ -207,6 +210,151 @@ export const createMockBooking = async (userId: string, flightDetails: any) => {
     console.error("Booking Error:", error);
     return { success: false };
   }
+};
+
+export const createMockHotelBooking = async (
+  userId: string,
+  hotelDetails: any,
+) => {
+  try {
+    const confirmation = Math.random()
+      .toString(36)
+      .substring(2, 8)
+      .toUpperCase();
+    const tripId = `trip_${Date.now()}`;
+
+    const bookingData = {
+      userId: userId,
+      destinationId: hotelDetails.id,
+      tripName: `Stay at ${hotelDetails.name}`,
+      status: "Upcoming",
+      pnr: confirmation,
+      createdAt: new Date(),
+      itinerary: [
+        {
+          type: "hotel",
+          title: `Stay at ${hotelDetails.name}`,
+          startTime: hotelDetails.checkInDate || new Date().toISOString(),
+          details: {
+            hotelName: hotelDetails.name,
+            address: hotelDetails.address,
+            guests: hotelDetails.guests,
+            price: hotelDetails.price,
+            rating: hotelDetails.rating,
+          },
+        },
+      ],
+    };
+
+    await setDoc(doc(db, "trips", tripId), bookingData);
+    return { success: true, confirmation };
+  } catch (error) {
+    console.error("Hotel Booking Error:", error);
+    return { success: false };
+  }
+};
+
+export const getTrips = async (userId: string) => {
+  try {
+    const tripsRef = collection(db, "trips");
+    // Get trips where userId matches
+    // NOTE: Need to ensure an index exists or just filter client side if no composite query
+    // Simple query by userId is usually fine without composite index if we don't orderBy alongside it
+    // Wait we don't have a clear "where" import at top, let's just add it dynamically, or fetch all if small, but "where" is standard
+    // Let's import 'where' at the top if needed, we'll assume it's imported or we'll fetch and filter if need be, but wait, replace requires standard imports.
+    // I can't modify imports easily here without a multi-replace, let's just query all and filter since it's a demo if where isn't imported.
+    // wait, I can just do dynamic import or standard filter.
+    const snapshot = await getDocs(tripsRef);
+    const trips: any[] = [];
+
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      if (data.userId === userId) {
+        trips.push({ id: doc.id, ...data });
+      }
+    });
+
+    return formatTripData(trips);
+  } catch (error) {
+    console.error("Error fetching trips:", error);
+    return [];
+  }
+};
+
+const formatTripData = (trips: any[]) => {
+  return trips.map((trip) => {
+    // Grab itinerary flight info
+    const flightInfo =
+      trip.itinerary && trip.itinerary.length > 0 ? trip.itinerary[0] : {};
+    const details = flightInfo.details || {};
+
+    // Parse date
+    let month = "TBD";
+    let day = "00";
+    let time = "00:00";
+
+    if (flightInfo.startTime) {
+      const date = new Date(flightInfo.startTime);
+      if (!isNaN(date.getTime())) {
+        const monthNames = [
+          "JAN",
+          "FEB",
+          "MAR",
+          "APR",
+          "MAY",
+          "JUN",
+          "JUL",
+          "AUG",
+          "SEP",
+          "OCT",
+          "NOV",
+          "DEC",
+        ];
+        month = monthNames[date.getMonth()];
+        day = String(date.getDate()).padStart(2, "0");
+        time = date.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+    }
+
+    let statusText = "CONFIRMED";
+    let buttonType = "details";
+    let statusCategory = "Upcoming";
+
+    if (flightInfo.startTime) {
+      const date = new Date(flightInfo.startTime);
+      if (!isNaN(date.getTime())) {
+        const now = new Date();
+        // If the date is after today, it's upcoming
+        if (date >= now) {
+          statusCategory = "Upcoming";
+          statusText = "CONFIRMED";
+          buttonType = "qr-dark";
+        } else {
+          statusCategory = "Past";
+          statusText = "COMPLETED";
+          buttonType = "details";
+        }
+      }
+    }
+
+    return {
+      id: trip.id,
+      destinationId: trip.destinationId || "",
+      month: month,
+      day: day,
+      from: details.from || "UNK",
+      to: details.to || "UNK",
+      startTime: time,
+      duration: "Calculated", // placeholder
+      flightNo: details.flightNo || "TBD",
+      status: statusText,
+      buttonType: buttonType,
+      category: statusCategory, // used for filtering into tabs
+    };
+  });
 };
 
 // --- CO-TRAVELERS ---

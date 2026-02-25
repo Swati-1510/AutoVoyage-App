@@ -59,6 +59,7 @@ export default function TripDetailsScreen() {
       arrivalTime: "12:00 PM",
       price: destination.details?.price || "₹14,500",
       flightNo: "6E-1234",
+      date: new Date(new Date().getFullYear(), 2, 20).toISOString(), // March 20th
     };
 
     const flightParam = encodeURIComponent(JSON.stringify(flight));

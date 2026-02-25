@@ -14,7 +14,6 @@ import {
 } from "firebase/firestore";
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Alert,
   Dimensions,
   FlatList,
   Keyboard,
@@ -40,6 +39,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import theme from "../../constants/theme";
+import { useCustomAlert } from "../../context/AlertContext";
 import { useAuth } from "../../context/AuthContext";
 import { db } from "../../firebase/config";
 import { searchFlights, searchHotels } from "../../services/amadeusService";
@@ -127,6 +127,7 @@ export default function AssistantScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, userProfile } = useAuth();
+  const { showAlert } = useCustomAlert();
 
   // Chat States
   const [history, setHistory] = useState<Message[]>([]);
@@ -254,7 +255,7 @@ export default function AssistantScreen() {
   };
 
   const handleDeleteChat = (sessionId: string, sessionTitle: string) => {
-    Alert.alert(
+    showAlert(
       "Delete Chat",
       `Are you sure you want to delete "${sessionTitle}"?`,
       [
@@ -271,7 +272,7 @@ export default function AssistantScreen() {
               }
             } catch (error) {
               console.error("Error deleting chat:", error);
-              Alert.alert("Error", "Could not delete the chat.");
+              showAlert("Error", "Could not delete the chat.");
             }
           },
         },
@@ -532,7 +533,7 @@ export default function AssistantScreen() {
 
   const handleBook = async (flight: any) => {
     if (!user) {
-      Alert.alert("Login Required", "You must be logged in to book a flight.");
+      showAlert("Login Required", "You must be logged in to book a flight.");
       return;
     }
 
@@ -657,12 +658,18 @@ export default function AssistantScreen() {
     );
   };
 
-  const handleBookHotel = (hotel: any) => {
-    // For now, we will just show an alert since we don't have a hotel booking UI
-    Alert.alert(
-      "Book Hotel",
-      `Redirecting to booking page for ${hotel.name}...`,
-    );
+  const handleBookHotel = async (hotel: any) => {
+    if (!user) {
+      showAlert("Login Required", "You must be logged in to book a hotel.");
+      return;
+    }
+
+    const hotelParam = encodeURIComponent(JSON.stringify(hotel));
+
+    router.push({
+      pathname: "/booking-modal",
+      params: { hotelData: hotelParam },
+    });
   };
 
   const HotelResultsComponent = () => {
@@ -672,15 +679,13 @@ export default function AssistantScreen() {
         {hotelResults.map((hotel, index) => (
           <View key={index} style={styles.flightCard}>
             <View style={{ flex: 1, marginRight: 10 }}>
-              <Text style={styles.airlineName}>{hotel.name}</Text>
-              <View style={styles.routePriceRow}>
-                <Text style={styles.flightRoute}>{hotel.address}</Text>
-                <Text style={styles.flightPrice}>{hotel.price}</Text>
-              </View>
+              <Text style={styles.hotelName}>{hotel.name}</Text>
+              <Text style={styles.hotelAddress}>{hotel.address}</Text>
+              <Text style={styles.hotelPrice}>{hotel.price}</Text>
+
               <Text style={styles.flightTime}>
-                {hotel.checkInDate} to {hotel.checkOutDate} ({hotel.guests}{" "}
-                Guest
-                {hotel.guests > 1 ? "s" : ""})
+                {hotel.checkInDate} to {hotel.checkOutDate} • {hotel.guests}{" "}
+                Guest{hotel.guests > 1 ? "s" : ""}
               </Text>
               <Text style={styles.flightDetails}>{hotel.rating}</Text>
             </View>
@@ -1036,6 +1041,23 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     fontSize: 18,
     color: theme.colors.primaryGold,
+  },
+  hotelName: {
+    fontWeight: "800",
+    fontSize: 16,
+    color: theme.colors.textDark,
+  },
+  hotelAddress: {
+    fontSize: 14,
+    color: "#666",
+    fontWeight: "600",
+    marginTop: 4,
+  },
+  hotelPrice: {
+    fontWeight: "900",
+    fontSize: 16,
+    color: theme.colors.primaryGold,
+    marginTop: 6,
   },
   flightTime: { color: "#888", fontSize: 13, marginTop: 4, fontWeight: "500" },
   flightDetails: {

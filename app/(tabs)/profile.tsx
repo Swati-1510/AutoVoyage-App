@@ -1,54 +1,120 @@
 import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import React, { useCallback, useState } from "react";
 import {
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import theme from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 
-const mockUser = {
-  name: "Alex Voyager",
-  memberId: "GOLD MEMBER - ID: 293842",
-  avatar:
-    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=2960&auto=format&fit=crop",
-  stats: [
-    { label: "TRIPS", value: 24 },
-    { label: "COUNTRIES", value: 12 },
-    { label: "POINTS", value: 850 },
-  ],
-};
+import { doc, updateDoc } from "firebase/firestore";
+import { db } from "../../firebase/config";
+import { getTrips } from "../../services/firebaseService";
 
 export default function ProfileScreen() {
-  const { logout } = useAuth();
+  const { user, userProfile, logout, refreshProfile } = useAuth();
   const router = useRouter();
-  const [seatPref, setSeatPref] = useState("Window");
-  const [mealPref, setMealPref] = useState("Veg");
-  const { userProfile } = useAuth();
+
+  const [seatPref, setSeatPref] = useState(
+    userProfile?.preferences?.seat || "Window",
+  );
+  const [mealPref, setMealPref] = useState(
+    userProfile?.preferences?.meal || "Veg",
+  );
+
+  const [stats, setStats] = useState([
+    { label: "TRIPS", value: 0 },
+    { label: "DESTINATIONS", value: 0 },
+    { label: "POINTS", value: 0 },
+  ]);
+
+  React.useEffect(() => {
+    if (userProfile) {
+      setSeatPref(userProfile.preferences?.seat || "Window");
+      setMealPref(userProfile.preferences?.meal || "Veg");
+    }
+  }, [userProfile]);
+
+  useFocusEffect(
+    useCallback(() => {
+      const fetchStats = async () => {
+        if (!user) return;
+        try {
+          const trips = await getTrips(user.uid);
+          const numTrips = trips.length;
+          const uniqueDestinations = new Set(trips.map((t: any) => t.to)).size;
+          const points = numTrips * 250;
+
+          setStats([
+            { label: "TRIPS", value: numTrips },
+            { label: "COUNTRIES", value: uniqueDestinations },
+            { label: "POINTS", value: points },
+          ]);
+        } catch (e) {
+          console.error("Error fetching stats", e);
+        }
+      };
+      fetchStats();
+    }, [user]),
+  );
+
+  const togglePreference = async (type: "seat" | "meal") => {
+    if (!user) return;
+    try {
+      if (type === "seat") {
+        const newSeat = seatPref === "Window" ? "Aisle" : "Window";
+        setSeatPref(newSeat);
+        await updateDoc(doc(db, "users", user.uid), {
+          "preferences.seat": newSeat,
+        });
+      } else {
+        const newMeal = mealPref === "Veg" ? "Non-Veg" : "Veg";
+        setMealPref(newMeal);
+        await updateDoc(doc(db, "users", user.uid), {
+          "preferences.meal": newMeal,
+        });
+      }
+      refreshProfile();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const memberName =
+    userProfile?.profile?.legalName || user?.displayName || "Traveler";
+  const avatarUrl =
+    userProfile?.profilePic ||
+    "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=2960&auto=format&fit=crop";
+  const memberId = user
+    ? `GOLD MEMBER - ID: ${user.uid.substring(0, 6).toUpperCase()}`
+    : "GUEST";
 
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView>
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>My Profile</Text>
         </View>
         <View style={styles.profileContainer}>
-          <Image source={{ uri: mockUser.avatar }} style={styles.avatar} />
-          <Text style={styles.name}>{mockUser.name}</Text>
-          <Text style={styles.memberId}>{mockUser.memberId}</Text>
-          <TouchableOpacity style={styles.editButton}>
+          <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+          <Text style={styles.name}>{memberName}</Text>
+          <Text style={styles.memberId}>{memberId}</Text>
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() => router.push("/SmartProfileScreen")}
+          >
             <Text style={styles.editButtonText}>EDIT PROFILE</Text>
           </TouchableOpacity>
         </View>
 
         <View style={styles.statsContainer}>
-          {mockUser.stats.map((stat, index) => (
+          {stats.map((stat, index) => (
             <View key={index} style={styles.statBox}>
               <Text style={styles.statValue}>{stat.value}</Text>
               <Text style={styles.statLabel}>{stat.label}</Text>
@@ -60,9 +126,7 @@ export default function ProfileScreen() {
           <Text style={styles.sectionTitle}>Travel Preferences</Text>
           <View style={styles.prefContainer}>
             <TouchableOpacity
-              onPress={() =>
-                setSeatPref(seatPref === "Window" ? "Aisle" : "Window")
-              }
+              onPress={() => togglePreference("seat")}
               style={styles.prefBox}
             >
               <Feather name="sidebar" size={20} color={theme.colors.textDark} />
@@ -70,9 +134,7 @@ export default function ProfileScreen() {
               <View style={styles.prefDot} />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() =>
-                setMealPref(mealPref === "Veg" ? "Non-Veg" : "Veg")
-              }
+              onPress={() => togglePreference("meal")}
               style={styles.prefBox}
             >
               <Feather name="target" size={20} color={theme.colors.textDark} />
@@ -139,17 +201,19 @@ export default function ProfileScreen() {
         <TouchableOpacity style={styles.logoutButton} onPress={logout}>
           <Text style={styles.logoutButtonText}>LOG OUT</Text>
         </TouchableOpacity>
+
+        <View style={{ height: 80 }} />
       </ScrollView>
     </SafeAreaView>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: theme.colors.background },
-  header: { padding: 16 },
+  header: { padding: 16, paddingTop: 24, paddingBottom: 8 },
   headerTitle: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 18,
+    fontSize: 28,
     color: theme.colors.textDark,
   },
 
@@ -162,22 +226,44 @@ const styles = StyleSheet.create({
     marginRight: 15,
   },
 
-  profileContainer: { alignItems: "center", padding: 16 },
-  avatar: { width: 80, height: 80, borderRadius: 40, marginBottom: 15 },
+  profileContainer: { alignItems: "center", padding: 16, paddingBottom: 24 },
+  avatar: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    marginBottom: 15,
+    borderWidth: 3,
+    borderColor: theme.colors.primaryGold,
+  },
   name: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 18,
+    fontSize: 24,
     color: theme.colors.textDark,
   },
-  memberId: { color: theme.colors.textGray, fontSize: 12, marginVertical: 5 },
+  memberId: {
+    color: theme.colors.primaryGold,
+    fontSize: 13,
+    fontWeight: "700",
+    marginVertical: 8,
+    letterSpacing: 1,
+  },
   editButton: {
     backgroundColor: theme.colors.textDark,
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 25,
     marginTop: 10,
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 2 },
   },
-  editButtonText: { color: "white", fontWeight: "bold" },
+  editButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 13,
+    letterSpacing: 0.5,
+  },
   statsContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
@@ -196,9 +282,9 @@ const styles = StyleSheet.create({
   section: { margin: 16 },
   sectionTitle: {
     fontFamily: "PlayfairDisplay_700Bold",
-    fontSize: 18,
+    fontSize: 22,
     color: theme.colors.textDark,
-    marginBottom: 10,
+    marginBottom: 16,
   },
   prefContainer: { flexDirection: "row", justifyContent: "space-between" },
   prefBox: {

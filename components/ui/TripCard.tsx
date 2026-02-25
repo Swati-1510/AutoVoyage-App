@@ -1,18 +1,19 @@
 // In components/ui/TripCard.tsx
 
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import {
   Feather,
   FontAwesome5,
   MaterialCommunityIcons,
 } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import React from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import theme from "../../constants/theme";
 
 // Define the type for the trip item prop
 export type Trip = {
   id: string;
+  destinationId: string;
   month: string;
   day: string;
   from: string;
@@ -20,8 +21,9 @@ export type Trip = {
   startTime: string;
   duration: string;
   flightNo: string;
-  status: "CONFIRMED" | "PENDING" | "COMPLETED";
-  buttonType: "qr-dark" | "qr-gold" | "details";
+  status: string;
+  buttonType: string;
+  category?: string;
 };
 
 type TripCardProps = {
@@ -46,7 +48,12 @@ export const TripCard = ({ item }: TripCardProps) => {
     switch (item.buttonType) {
       case "qr-dark":
         return (
-          <TouchableOpacity style={[styles.buttonBase, styles.buttonDark]}>
+          <TouchableOpacity
+            style={[styles.buttonBase, styles.buttonDark]}
+            onPress={() =>
+              router.push(`/qr/${item.id}?flightNo=${item.flightNo}` as any)
+            }
+          >
             <Text
               style={[styles.buttonText, { color: theme.colors.primaryGold }]}
             >
@@ -62,7 +69,12 @@ export const TripCard = ({ item }: TripCardProps) => {
         );
       case "qr-gold":
         return (
-          <TouchableOpacity style={[styles.buttonBase, styles.buttonGold]}>
+          <TouchableOpacity
+            style={[styles.buttonBase, styles.buttonGold]}
+            onPress={() =>
+              router.push(`/qr/${item.id}?flightNo=${item.flightNo}` as any)
+            }
+          >
             <Text style={[styles.buttonText, { color: theme.colors.textDark }]}>
               VIEW QR
             </Text>
@@ -78,7 +90,9 @@ export const TripCard = ({ item }: TripCardProps) => {
         return (
           <TouchableOpacity
             style={[styles.buttonBase, styles.buttonDetails]}
-            onPress={() => router.push(`/trip/${item.id}`)}
+            onPress={() =>
+              router.push(`/trip/${item.destinationId || item.id}`)
+            }
           >
             <Text style={[styles.buttonText, { color: theme.colors.textDark }]}>
               DETAILS

@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   StyleSheet,
   Text,
@@ -20,28 +19,36 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import theme from "../constants/theme";
+import { useCustomAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
-import { createMockBooking } from "../services/firebaseService";
+import {
+  createMockBooking,
+  createMockHotelBooking,
+} from "../services/firebaseService";
 
 const BookingModalScreen = () => {
   const router = useRouter();
-  const { flightData } = useLocalSearchParams();
+  const { flightData, hotelData } = useLocalSearchParams();
   const pulse = useSharedValue(1);
   const { user } = useAuth();
+  const { showAlert } = useCustomAlert();
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Parse the flight data
   let flight: any = null;
+  let hotel: any = null;
   try {
     if (typeof flightData === "string") {
       flight = JSON.parse(decodeURIComponent(flightData));
     }
+    if (typeof hotelData === "string") {
+      hotel = JSON.parse(decodeURIComponent(hotelData));
+    }
   } catch (e) {
-    console.error("Failed to parse flight data", e);
+    console.error("Failed to parse booking data", e);
   }
 
   const handleAuthentication = useCallback(async () => {
-    if (!flight || !user) {
+    if ((!flight && !hotel) || !user) {
       router.back();
       return;
     }
@@ -50,7 +57,7 @@ const BookingModalScreen = () => {
     const isEnrolled = await LocalAuthentication.isEnrolledAsync();
 
     if (!hasHardware || !isEnrolled) {
-      Alert.alert(
+      showAlert(
         "Biometrics not available",
         "Please set up biometrics on your device.",
       );
@@ -64,19 +71,23 @@ const BookingModalScreen = () => {
 
     if (result.success) {
       setIsProcessing(true);
-      const bookingResult = await createMockBooking(user.uid, flight);
+      let bookingResult;
+
+      if (flight) {
+        bookingResult = await createMockBooking(user.uid, flight);
+      } else {
+        bookingResult = await createMockHotelBooking(user.uid, hotel);
+      }
+
       setIsProcessing(false);
 
       if (bookingResult.success) {
         router.replace({
           pathname: "/success",
-          params: { flightData },
+          params: flight ? { flightData } : { hotelData },
         });
       } else {
-        Alert.alert(
-          "Booking Failed",
-          "Something went wrong. Please try again.",
-        );
+        showAlert("Booking Failed", "Something went wrong. Please try again.");
         router.back();
       }
     } else {
@@ -84,28 +95,21 @@ const BookingModalScreen = () => {
         router.back();
       }
     }
-  }, [router, flight, user]);
+  }, [router, flight, hotel, user]);
 
   useEffect(() => {
     // Start the pulsating animation immediately
     pulse.value = withRepeat(
-      withTiming(1.1, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
+      withTiming(1.05, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
       -1,
       true,
     );
 
-    // We wait for the modal's slide-up animation to finish
-    // before we trigger the biometric prompt to prevent race conditions.
-    const timer = setTimeout(() => {
-      handleAuthentication();
-    }, 500); // 500ms delay
-
-    // Clean up animation and timer on unmount
+    // Clean up animation on unmount
     return () => {
       cancelAnimation(pulse);
-      clearTimeout(timer);
     };
-  }, [handleAuthentication, pulse]);
+  }, [pulse]);
 
   const animatedStyle = useAnimatedStyle(() => {
     return {
@@ -147,37 +151,47 @@ const BookingModalScreen = () => {
           </View>
         )}
 
+        {hotel && (
+          <View style={styles.flightCard}>
+            <Feather
+              name="home"
+              size={24}
+              color={theme.colors.primaryGold}
+              style={{ marginRight: 15 }}
+            />
+            <View style={{ flex: 1, paddingRight: 10 }}>
+              <Text style={styles.flightInfo} numberOfLines={1}>
+                {hotel.name}
+              </Text>
+              <Text style={styles.flightLabel}>{hotel.address}</Text>
+            </View>
+            <View style={styles.priceContainer}>
+              <Text style={styles.flightPrice}>{hotel.price}</Text>
+              <Text style={styles.flightLabel}>TOTAL</Text>
+            </View>
+          </View>
+        )}
+
         <View style={styles.dividerContainer}>
           <View style={styles.divider} />
           <Text style={styles.dividerText}>secure payment</Text>
           <View style={styles.divider} />
         </View>
 
-        <TouchableOpacity
-          onPress={handleAuthentication}
-          disabled={isProcessing}
-        >
-          <Animated.View style={[styles.fingerprintOuter, animatedStyle]}>
-            <View style={styles.fingerprintInner}>
-              {isProcessing ? (
-                <ActivityIndicator
-                  color={theme.colors.primaryGold}
-                  size="large"
-                />
-              ) : (
-                <Feather
-                  name="key"
-                  size={40}
-                  color={theme.colors.primaryGold}
-                />
-              )}
-            </View>
-          </Animated.View>
-        </TouchableOpacity>
+        <Animated.View style={[styles.buttonContainer, animatedStyle]}>
+          <TouchableOpacity
+            style={styles.proceedButton}
+            onPress={handleAuthentication}
+            disabled={isProcessing}
+          >
+            {isProcessing ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <Text style={styles.proceedButtonText}>PROCEED TO BOOK</Text>
+            )}
+          </TouchableOpacity>
+        </Animated.View>
 
-        <Text style={styles.scanText}>
-          {isProcessing ? "PROCESSING BOOKING..." : "SCAN TO PAY & BOOK"}
-        </Text>
         <View style={styles.verifiedContainer}>
           <Feather name="lock" size={12} color={theme.colors.secondaryGreen} />
           <Text style={styles.verifiedText}> Verified by AutoVoyage</Text>
@@ -267,33 +281,30 @@ const styles = StyleSheet.create({
     marginHorizontal: 10,
     textTransform: "uppercase",
   },
-  fingerprintOuter: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: "white",
+  buttonContainer: {
+    width: "100%",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  proceedButton: {
+    backgroundColor: theme.colors.primaryGold,
+    paddingVertical: 18,
+    paddingHorizontal: 32,
+    borderRadius: 30,
+    width: "90%",
     alignItems: "center",
     justifyContent: "center",
-    elevation: 10,
+    elevation: 5,
     shadowColor: theme.colors.primaryGold,
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.3,
     shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 15,
+    shadowRadius: 10,
   },
-  fingerprintInner: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
-    backgroundColor: theme.colors.background,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  scanText: {
-    marginTop: 20,
-    fontSize: 14,
+  proceedButtonText: {
+    color: "white",
+    fontSize: 16,
     fontWeight: "bold",
-    color: theme.colors.textDark,
-    letterSpacing: 1,
+    letterSpacing: 1.5,
   },
   verifiedContainer: {
     flexDirection: "row",

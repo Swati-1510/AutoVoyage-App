@@ -1,19 +1,45 @@
-import React, { useState } from "react";
+import { Feather } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
+import React, { useCallback, useState } from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  ActivityIndicator,
   FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Feather } from "@expo/vector-icons";
+import { Trip, TripCard } from "../../components/ui/TripCard"; // Import our new component
 import theme from "../../constants/theme";
-import { upcomingTrips, pastTrips } from "../../constants/mockData";
-import { TripCard } from "../../components/ui/TripCard"; // Import our new component
+import { useAuth } from "../../context/AuthContext"; // Import auth context
+import { getTrips } from "../../services/firebaseService"; // Import backend function
 
 const MyTripsScreen = () => {
   const [activeTab, setActiveTab] = useState("Upcoming");
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const { user } = useAuth(); // Assume user object has uid/id
+
+  useFocusEffect(
+    useCallback(() => {
+      const fetchTrips = async () => {
+        if (!user) return;
+        setIsLoading(true);
+        const userTrips = await getTrips(user.uid);
+        setTrips(userTrips);
+        setIsLoading(false);
+      };
+
+      fetchTrips();
+    }, [user]),
+  );
+
+  const filteredTrips = trips.filter((trip) =>
+    activeTab === "Upcoming"
+      ? trip.category === "Upcoming"
+      : trip.category === "Past",
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -58,22 +84,33 @@ const MyTripsScreen = () => {
       </View>
 
       {/* Trip List */}
-      <FlatList
-        data={activeTab === "Upcoming" ? upcomingTrips : pastTrips}
-        renderItem={({ item }) => <TripCard item={item} />}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 16,
-          paddingBottom: 120,
-        }}
-        showsVerticalScrollIndicator={false}
-      />
-
-      {/* Floating Action Button */}
-      <TouchableOpacity style={styles.fab}>
-        <Feather name="plus" size={20} color={theme.colors.textDark} />
-      </TouchableOpacity>
+      {isLoading ? (
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <ActivityIndicator size="large" color={theme.colors.primaryGold} />
+        </View>
+      ) : filteredTrips.length === 0 ? (
+        <View
+          style={{ flex: 1, justifyContent: "center", alignItems: "center" }}
+        >
+          <Text style={{ color: theme.colors.textGray, fontSize: 16 }}>
+            No {activeTab.toLowerCase()} trips found.
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={filteredTrips}
+          renderItem={({ item }) => <TripCard item={item} />}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            paddingTop: 16,
+            paddingBottom: 120,
+          }}
+          showsVerticalScrollIndicator={false}
+        />
+      )}
     </SafeAreaView>
   );
 };

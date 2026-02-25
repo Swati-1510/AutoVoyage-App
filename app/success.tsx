@@ -13,25 +13,33 @@ import theme from "../constants/theme";
 
 export default function SuccessScreen() {
   const router = useRouter();
-  const { flightData } = useLocalSearchParams();
+  const { flightData, hotelData } = useLocalSearchParams();
 
-  // Parse the flight data
+  // Parse the flight or hotel data
   let flight: any = null;
+  let hotel: any = null;
   try {
     if (typeof flightData === "string") {
       flight = JSON.parse(decodeURIComponent(flightData));
     }
+    if (typeof hotelData === "string") {
+      hotel = JSON.parse(decodeURIComponent(hotelData));
+    }
   } catch (e) {
-    console.error("Failed to parse flight data", e);
+    console.error("Failed to parse booking data", e);
   }
 
   // Fallback data if page is accessed directly
-  const destination = flight?.arrival || "Dubai";
-  const dateStr = flight?.date || "OCT 24";
+  const isHotel = !!hotel;
+  const destination = flight?.arrival || hotel?.address || "Dubai";
+  const dateStr = flight?.date || hotel?.checkInDate || "OCT 24";
   const durationStr = flight?.duration
     ? flight.duration.toLowerCase()
-    : "5 days";
-  const airport = flight?.destination || "DXB";
+    : hotel
+      ? `${hotel.guests || 2} Guests`
+      : "5 days";
+  const airport = flight?.destination || hotel?.id?.substring(0, 3) || "DXB";
+  const propertyName = hotel?.name || "Premium Stay";
 
   return (
     <SafeAreaView style={styles.container}>
@@ -54,26 +62,32 @@ export default function SuccessScreen() {
           </View>
         </View>
 
-        <Text style={styles.titleText}>You're going</Text>
         <Text style={styles.titleText}>
-          to <Text style={styles.destinationText}>{destination}!</Text>
+          {isHotel ? "Your stay in" : "You're going"}
+        </Text>
+        <Text style={styles.titleText}>
+          {isHotel ? "" : "to "}
+          <Text style={styles.destinationText}>{destination}!</Text>
         </Text>
 
         <Text style={styles.subtitleText}>
-          Itinerary #AV-2026-{airport} has been saved.
+          {isHotel ? "Reservation" : "Itinerary"} #AV-2026-{airport} has been
+          saved.
         </Text>
 
         <View style={styles.card}>
           <Image
             source={{
-              uri: "https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=3000&auto=format&fit=crop",
+              uri: isHotel
+                ? "https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=3000&auto=format&fit=crop"
+                : "https://images.unsplash.com/photo-1524661135-423995f22d0b?q=80&w=3000&auto=format&fit=crop",
             }}
             style={styles.mapImage}
             blurRadius={2}
           />
           <View style={styles.cardInfo}>
-            <Text style={styles.cardTitle}>
-              {destination}, {airport}
+            <Text style={styles.cardTitle} numberOfLines={1}>
+              {isHotel ? propertyName : `${destination}, ${airport}`}
             </Text>
             <View style={styles.cardMetaRow}>
               <Text style={styles.cardMetaText}>{dateStr}</Text>
@@ -82,7 +96,11 @@ export default function SuccessScreen() {
             </View>
           </View>
           <View style={styles.cardDivider} />
-          <Feather name="grid" size={32} color={theme.colors.secondaryGreen} />
+          <Feather
+            name={isHotel ? "home" : "grid"}
+            size={28}
+            color={theme.colors.secondaryGreen}
+          />
         </View>
       </View>
 
@@ -95,7 +113,9 @@ export default function SuccessScreen() {
             color={theme.colors.primaryGold}
             style={{ marginRight: 8 }}
           />
-          <Text style={styles.downloadButtonText}>DOWNLOAD TICKET</Text>
+          <Text style={styles.downloadButtonText}>
+            {isHotel ? "DOWNLOAD VOUCHER" : "DOWNLOAD TICKET"}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity onPress={() => router.replace("/(tabs)/chat")}>

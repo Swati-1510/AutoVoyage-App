@@ -4,17 +4,17 @@ import { useRouter } from "expo-router";
 import { arrayUnion, doc, onSnapshot, updateDoc } from "firebase/firestore";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    Platform,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  FlatList,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import theme from "../constants/theme";
+import { useCustomAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../firebase/config";
 
@@ -31,13 +31,13 @@ try {
   // FIX: We try 'expo-file-system/legacy' first because your version requires it.
   // If that fails (older versions), we fall back to 'expo-file-system'.
   try {
-    FileSystem = require('expo-file-system/legacy');
+    FileSystem = require("expo-file-system/legacy");
   } catch (e) {
-    FileSystem = require('expo-file-system');
+    FileSystem = require("expo-file-system");
   }
-  
-  IntentLauncher = require('expo-intent-launcher');
-  Sharing = require('expo-sharing');
+
+  IntentLauncher = require("expo-intent-launcher");
+  Sharing = require("expo-sharing");
 } catch (e) {
   console.log("Native modules issue:", e);
 }
@@ -54,6 +54,7 @@ interface VaultDocument {
 const DocumentVaultScreen = () => {
   const router = useRouter();
   const { user } = useAuth();
+  const { showAlert } = useCustomAlert();
   const [uploading, setUploading] = useState(false);
   const [documents, setDocuments] = useState<VaultDocument[]>([]);
 
@@ -71,13 +72,13 @@ const DocumentVaultScreen = () => {
 
   const pickAndUploadDocument = async () => {
     let result = await DocumentPicker.getDocumentAsync({
-      type: '*/*', 
+      type: "*/*",
       copyToCacheDirectory: true,
     });
 
     if (result.canceled) return;
     const file = result.assets[0];
-    
+
     if (!user) return;
     setUploading(true);
 
@@ -87,22 +88,22 @@ const DocumentVaultScreen = () => {
 
       // 2. Create the simplest possible Form Data
       const formData = new FormData();
-      
+
       const filePayload: any = {
         uri: file.uri,
-        type: file.mimeType || 'application/octet-stream', 
+        type: file.mimeType || "application/octet-stream",
         name: file.name,
       };
 
-      formData.append('file', filePayload);
-      formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+      formData.append("file", filePayload);
+      formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
       // NO other parameters. We trust the preset completely.
 
       console.log(`Uploading with preset '${CLOUDINARY_UPLOAD_PRESET}'...`);
 
       // 3. Upload
       const response = await fetch(uploadUrl, {
-        method: 'POST',
+        method: "POST",
         body: formData,
       });
 
@@ -122,17 +123,16 @@ const DocumentVaultScreen = () => {
           id: Date.now().toString(),
           name: file.name,
           url: downloadUrl,
-          type: file.mimeType || 'application/octet-stream',
+          type: file.mimeType || "application/octet-stream",
           size: file.size,
-          date: new Date().toLocaleDateString()
-        })
+          date: new Date().toLocaleDateString(),
+        }),
       });
 
-      Alert.alert("Success", "File uploaded successfully!");
-
+      showAlert("Success", "File uploaded successfully!");
     } catch (e: any) {
       console.error(e);
-      Alert.alert("Upload Failed", e.message);
+      showAlert("Upload Failed", e.message);
     } finally {
       setUploading(false);
     }
@@ -150,7 +150,7 @@ const DocumentVaultScreen = () => {
       // 2. Define Local Path (Clean the filename)
       const cleanName = item.name.replace(/[^a-zA-Z0-9.]/g, "_");
       const localUri = dir + cleanName;
-      
+
       console.log(`Downloading to: ${localUri}`);
       const downloadResult = await FileSystem.downloadAsync(item.url, localUri);
 
@@ -159,15 +159,17 @@ const DocumentVaultScreen = () => {
       }
 
       // 3. Open with the CORRECT MIME TYPE from our database
-      if (Platform.OS === 'android') {
-        const contentUri = await FileSystem.getContentUriAsync(downloadResult.uri);
-        
+      if (Platform.OS === "android") {
+        const contentUri = await FileSystem.getContentUriAsync(
+          downloadResult.uri,
+        );
+
         console.log(`Opening with type: ${item.type}`); // Log to see what we're sending
 
-        await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+        await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
           data: contentUri,
           flags: 1, // FLAG_GRANT_READ_URI_PERMISSION
-          type: item.type || '*/*', // Use the saved MIME type, or a generic fallback
+          type: item.type || "*/*", // Use the saved MIME type, or a generic fallback
         });
       } else {
         // iOS Sharing handles types automatically
@@ -175,27 +177,31 @@ const DocumentVaultScreen = () => {
       }
     } catch (e: any) {
       console.error(e);
-      Alert.alert("Error", "Could not open document: " + e.message);
+      showAlert("Error", "Could not open document: " + e.message);
     }
   };
 
   const renderDoc = ({ item }: { item: VaultDocument }) => {
-    const isPdf = item.type?.includes('pdf') || item.name.toLowerCase().endsWith('.pdf');
-    const iconName = isPdf ? 'file-pdf-box' : 'image';
-    const iconColor = isPdf ? '#E53935' : theme.colors.primaryGold;
+    const isPdf =
+      item.type?.includes("pdf") || item.name.toLowerCase().endsWith(".pdf");
+    const iconName = isPdf ? "file-pdf-box" : "image";
+    const iconColor = isPdf ? "#E53935" : theme.colors.primaryGold;
 
     return (
-      <TouchableOpacity 
-        style={styles.docCard} 
-        onPress={() => openDocument(item)} 
+      <TouchableOpacity
+        style={styles.docCard}
+        onPress={() => openDocument(item)}
       >
         <View style={styles.docIcon}>
           <MaterialCommunityIcons name={iconName} size={28} color={iconColor} />
         </View>
-        <View style={{flex: 1}}>
-          <Text style={styles.docName} numberOfLines={1}>{item.name}</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.docName} numberOfLines={1}>
+            {item.name}
+          </Text>
           <Text style={styles.docDate}>
-            {item.date} • {item.size ? (item.size / 1024).toFixed(0) + ' KB' : ''}
+            {item.date} •{" "}
+            {item.size ? (item.size / 1024).toFixed(0) + " KB" : ""}
           </Text>
         </View>
         <Feather name="eye" size={20} color={theme.colors.textGray} />

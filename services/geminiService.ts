@@ -79,7 +79,7 @@ If the user asks to book a flight for someone else (e.g. "my spouse", "my son na
 
 ### Capability 2: Hotel Parsing (Output Raw JSON)
 1. If the user explicitly asks to **search or book a hotel** (e.g., "find me hotels in Paris for 2 nights starting tomorrow"), you must output the JSON object below.
-2. Infer major IATA codes for the city (e.g., "London" -> "LHR", "Paris" -> "CDG").
+2. Infer major IATA codes for the city (e.g., "London" -> "LHR", "Paris" -> "CDG"). If the city does not have an IATA code, just use the full city name. If no city is specified, infer it strongly from the chat context. Only output null if it is entirely missing.
 3. Determine check-in and check-out dates based on their request. If no dates are provided, default check-in to tomorrow and check-out to the day after.
 4. Default to 2 guests if not specified.
 5. Your final output MUST be **ONLY the raw JSON object**. Do not add any other text.
@@ -87,7 +87,7 @@ If the user asks to book a flight for someone else (e.g. "my spouse", "my son na
 ### JSON Output Format (Only for Hotel Searches):
 {
   "tool": "searchHotels",
-  "cityCode": "IATA_CODE",
+  "cityCode": "IATA_CODE_OR_CITY_NAME" | null,
   "checkInDate": "YYYY-MM-DD",
   "checkOutDate": "YYYY-MM-DD",
   "guests": 2
@@ -151,10 +151,20 @@ You: Hello ${userProfile?.profile?.legalName || "Traveler"}! How can I help you 
     }
     // --- FIX ENDS HERE ---
 
-    const formattedHistory = apiHistory.map((msg) => ({
-      role: msg.role,
-      parts: msg.parts,
-    }));
+    // 4. Merge consecutive messages of the same role
+    const formattedHistory = apiHistory.reduce((acc: any[], currentMsg) => {
+      const lastMsg = acc[acc.length - 1];
+      if (lastMsg && lastMsg.role === currentMsg.role) {
+        // Append text to the preceding message of the same role
+        lastMsg.parts[0].text += `\n\n${currentMsg.parts[0].text}`;
+      } else {
+        acc.push({
+          role: currentMsg.role,
+          parts: [{ text: currentMsg.parts[0].text }],
+        });
+      }
+      return acc;
+    }, []);
 
     const chat = model.startChat({
       history: formattedHistory,

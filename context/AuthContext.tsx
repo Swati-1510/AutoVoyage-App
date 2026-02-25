@@ -1,20 +1,26 @@
-import React, { createContext, ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
-    createUserWithEmailAndPassword,
-    onAuthStateChanged,
-    signInWithEmailAndPassword,
-    signOut,
-    User
-} from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase/config';
-
-
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  User,
+} from "firebase/auth";
+import { doc, getDoc, setDoc } from "firebase/firestore";
+import { auth, db } from "../firebase/config";
 
 // Define the FULL shape of the User Profile stored in Firestore
 export interface UserProfile {
+  profilePic?: string | null;
   isOnboarded?: boolean;
   email?: string;
   fullName?: string; // From initial signup
@@ -34,7 +40,7 @@ export interface UserProfile {
     airline?: string;
   };
   // Chat history
-  currentChat?: any[]; 
+  currentChat?: any[];
   // Wishlist notes
   wishlistNotes?: { [key: string]: string };
 }
@@ -51,7 +57,7 @@ interface AuthContextType {
   // FIX #2: Added types here
   signup: (email: string, password: string) => Promise<any>;
   refreshProfile: () => Promise<void>;
-  
+
   // Wishlist Logic
   wishlist: string[];
   wishlistLoading: boolean;
@@ -67,7 +73,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
 };
@@ -80,17 +86,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // ... (Wishlist State and Google Auth Setup remain the same) ...
   const [wishlist, setWishlist] = useState<string[]>([]);
-  const [wishlistNotes, setWishlistNotes] = useState<{ [key: string]: string }>({});
+  const [wishlistNotes, setWishlistNotes] = useState<{ [key: string]: string }>(
+    {},
+  );
   const [wishlistLoading, setWishlistLoading] = useState<boolean>(false);
-
-
 
   useEffect(() => {
     const checkFirstLaunch = async () => {
-      const hasOpenedBefore = await AsyncStorage.getItem('@hasOpenedBefore');
+      const hasOpenedBefore = await AsyncStorage.getItem("@hasOpenedBefore");
       if (hasOpenedBefore === null) {
         setIsFirstLaunch(true);
-        await AsyncStorage.setItem('@hasOpenedBefore', 'true');
+        await AsyncStorage.setItem("@hasOpenedBefore", "true");
       } else {
         setIsFirstLaunch(false);
       }
@@ -100,14 +106,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const fetchUserData = useCallback(async (uid: string) => {
     try {
-      const docRef = doc(db, 'users', uid);
+      const docRef = doc(db, "users", uid);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         const data = docSnap.data();
         setUserProfile(data as UserProfile);
         setWishlistNotes(data.wishlistNotes || {});
       } else {
-        await setDoc(docRef, { isOnboarded: false, wishlistNotes: {} }, { merge: true });
+        await setDoc(
+          docRef,
+          { isOnboarded: false, wishlistNotes: {} },
+          { merge: true },
+        );
         setUserProfile({ isOnboarded: false });
       }
     } catch (error) {
@@ -130,39 +140,74 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [fetchUserData]);
 
   // --- ACTIONS ---
-  const loginWithGoogle = async () => { 
-    alert("Google login is temporarily disabled in development. Please use Email/Password."); 
+  const loginWithGoogle = async () => {
+    alert(
+      "Google login is temporarily disabled in development. Please use Email/Password.",
+    );
   };
 
   // FIX #3: Added types here
   const login = useCallback((email: string, password: string) => {
     return signInWithEmailAndPassword(auth, email, password);
   }, []);
-  
+
   const logout = useCallback(() => {
     return signOut(auth);
   }, []);
-  
+
   // FIX #4: Added types here
   const signup = useCallback(async (email: string, password: string) => {
     return createUserWithEmailAndPassword(auth, email, password);
   }, []);
 
-  const refreshProfile = useCallback(async () => { if (user) await fetchUserData(user.uid); }, [user, fetchUserData]);
-  const refreshFavorites = useCallback(async () => { if (user) await fetchUserData(user.uid); }, [user, fetchUserData]);
+  const refreshProfile = useCallback(async () => {
+    if (user) await fetchUserData(user.uid);
+  }, [user, fetchUserData]);
+  const refreshFavorites = useCallback(async () => {
+    if (user) await fetchUserData(user.uid);
+  }, [user, fetchUserData]);
 
   // --- WISHLIST LOGIC (Placeholders) ---
-  const addToWishlist = useCallback(async (itemId: string) => { if (user) console.log('Adding to wishlist', itemId); }, [user]);
-  const removeFromWishlist = useCallback(async (itemId: string) => { if (user) console.log('Removing from wishlist', itemId); }, [user]);
-  const updateWishlistNote = useCallback(async (itemId: string, note: string) => { if (user) console.log('Updating note', itemId, note); }, [user]);
+  const addToWishlist = useCallback(
+    async (itemId: string) => {
+      if (user) console.log("Adding to wishlist", itemId);
+    },
+    [user],
+  );
+  const removeFromWishlist = useCallback(
+    async (itemId: string) => {
+      if (user) console.log("Removing from wishlist", itemId);
+    },
+    [user],
+  );
+  const updateWishlistNote = useCallback(
+    async (itemId: string, note: string) => {
+      if (user) console.log("Updating note", itemId, note);
+    },
+    [user],
+  );
 
   return (
-    <AuthContext.Provider value={{ 
-      user, userProfile, isLoading, isFirstLaunch,
-      login, loginWithGoogle, logout, signup, refreshProfile,
-      wishlist, wishlistLoading, addToWishlist, removeFromWishlist,
-      wishlistNotes, updateWishlistNote, refreshFavorites
-    }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        userProfile,
+        isLoading,
+        isFirstLaunch,
+        login,
+        loginWithGoogle,
+        logout,
+        signup,
+        refreshProfile,
+        wishlist,
+        wishlistLoading,
+        addToWishlist,
+        removeFromWishlist,
+        wishlistNotes,
+        updateWishlistNote,
+        refreshFavorites,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

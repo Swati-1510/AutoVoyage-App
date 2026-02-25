@@ -4,6 +4,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AlertProvider } from "../context/AlertContext";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 
 SplashScreen.preventAutoHideAsync();
@@ -35,7 +36,9 @@ function RootLayoutNav() {
         currentRoute === "document-vault" ||
         currentRoute === "co-travelers" ||
         currentRoute === "explore" ||
-        currentRoute === "category";
+        currentRoute === "category" ||
+        currentRoute === "SmartProfileScreen" ||
+        currentRoute === "qr";
 
       // --- USER IS LOGGED IN ---
       if (user) {
@@ -121,7 +124,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <RootLayoutNav />
+        <AlertProvider>
+          <RootLayoutNav />
+        </AlertProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

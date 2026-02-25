@@ -1,10 +1,10 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
+import { useRouter } from "expo-router";
 import { doc, updateDoc } from "firebase/firestore";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -14,11 +14,14 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useCustomAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../firebase/config";
 
 const SmartProfileScreen = () => {
-  const { user, refreshProfile } = useAuth();
+  const router = useRouter();
+  const { user, refreshProfile, userProfile } = useAuth();
+  const { showAlert } = useCustomAlert();
   const [step, setStep] = useState(1);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -34,6 +37,22 @@ const SmartProfileScreen = () => {
     airlinePreference: "", // Added: Airline Preference
     homeAirport: "",
   });
+
+  React.useEffect(() => {
+    if (userProfile) {
+      setFormData({
+        legalName: userProfile.profile?.legalName || "",
+        passportId: userProfile.profile?.passportId || "",
+        dob: userProfile.profile?.dob || "",
+        gender: userProfile.profile?.gender || "Male",
+        seatPreference: userProfile.preferences?.seat || "Window",
+        mealPreference: userProfile.preferences?.meal || "Veg",
+        airlinePreference: userProfile.preferences?.airline || "",
+        homeAirport: userProfile.profile?.homeAirport || "",
+      });
+      if (userProfile.profilePic) setProfileImage(userProfile.profilePic);
+    }
+  }, [userProfile]);
 
   const updateForm = (key: string, value: string) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -57,6 +76,7 @@ const SmartProfileScreen = () => {
       setLoading(true);
       try {
         await updateDoc(doc(db, "users", user.uid), {
+          profilePic: profileImage || null,
           profile: {
             legalName: formData.legalName,
             passportId: formData.passportId,
@@ -72,8 +92,13 @@ const SmartProfileScreen = () => {
           isOnboarded: true,
         });
         await refreshProfile();
+
+        // If they already onboarded and are just editing, route back
+        if (userProfile?.isOnboarded) {
+          router.back();
+        }
       } catch (error: any) {
-        Alert.alert("Error", error.message);
+        showAlert("Error", error.message);
       } finally {
         setLoading(false);
       }
@@ -368,7 +393,11 @@ const SmartProfileScreen = () => {
             <ActivityIndicator color="white" />
           ) : (
             <Text style={styles.continueButtonText}>
-              {step === 3 ? "FINISH SETUP" : "SAVE & CONTINUE"}
+              {step === 3
+                ? userProfile?.isOnboarded
+                  ? "SAVE CHANGES"
+                  : "FINISH SETUP"
+                : "SAVE & CONTINUE"}
             </Text>
           )}
         </TouchableOpacity>
