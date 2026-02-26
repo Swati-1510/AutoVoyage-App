@@ -21,6 +21,7 @@ import { auth, db } from "../firebase/config";
 // Define the FULL shape of the User Profile stored in Firestore
 export interface UserProfile {
   profilePic?: string | null;
+  walletBalance?: number;
   isOnboarded?: boolean;
   email?: string;
   fullName?: string; // From initial signup
@@ -109,16 +110,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       const docRef = doc(db, "users", uid);
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
-        const data = docSnap.data();
+        let data = docSnap.data();
+        if (data.walletBalance === undefined) {
+          // Initialize wallet for existing users
+          await setDoc(docRef, { walletBalance: 500000 }, { merge: true });
+          data.walletBalance = 500000;
+        }
         setUserProfile(data as UserProfile);
         setWishlistNotes(data.wishlistNotes || {});
       } else {
         await setDoc(
           docRef,
-          { isOnboarded: false, wishlistNotes: {} },
+          { isOnboarded: false, wishlistNotes: {}, walletBalance: 500000 },
           { merge: true },
         );
-        setUserProfile({ isOnboarded: false });
+        setUserProfile({ isOnboarded: false, walletBalance: 500000 });
       }
     } catch (error) {
       console.error("Error fetching user data:", error);

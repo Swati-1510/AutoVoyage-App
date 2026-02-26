@@ -24,13 +24,14 @@ import { useAuth } from "../context/AuthContext";
 import {
   createMockBooking,
   createMockHotelBooking,
+  updateWalletBalance,
 } from "../services/firebaseService";
 
 const BookingModalScreen = () => {
   const router = useRouter();
   const { flightData, hotelData } = useLocalSearchParams();
   const pulse = useSharedValue(1);
-  const { user } = useAuth();
+  const { user, userProfile, refreshProfile } = useAuth();
   const { showAlert } = useCustomAlert();
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -50,6 +51,21 @@ const BookingModalScreen = () => {
   const handleAuthentication = useCallback(async () => {
     if ((!flight && !hotel) || !user) {
       router.back();
+      return;
+    }
+
+    // 1. Calculate price integer
+    let priceStr = flight ? flight.price : hotel ? hotel.price : "0";
+    // Strip non-numeric characters (like ₹ and commas)
+    let parsedPrice = parseInt(priceStr.replace(/[^0-9]/g, ""), 10) || 0;
+
+    // 2. Check Wallet Balance
+    const currentBalance = userProfile?.walletBalance || 0;
+    if (currentBalance < parsedPrice) {
+      showAlert(
+        "Insufficient Funds",
+        `Your wallet balance is ₹${currentBalance.toLocaleString()}, but this booking costs ₹${parsedPrice.toLocaleString()}. Please top up your wallet.`,
+      );
       return;
     }
 
@@ -73,29 +89,43 @@ const BookingModalScreen = () => {
       setIsProcessing(true);
       let bookingResult;
 
-      if (flight) {
-        bookingResult = await createMockBooking(user.uid, flight);
-      } else {
-        bookingResult = await createMockHotelBooking(user.uid, hotel);
-      }
+      try {
+        if (flight) {
+          bookingResult = await createMockBooking(user.uid, flight);
+        } else {
+          bookingResult = await createMockHotelBooking(user.uid, hotel);
+        }
 
-      setIsProcessing(false);
+        if (bookingResult.success) {
+          // 3. Deduct from wallet
+          const newBalance = currentBalance - parsedPrice;
+          await updateWalletBalance(user.uid, newBalance);
+          await refreshProfile(); // Refresh context state
 
-      if (bookingResult.success) {
-        router.replace({
-          pathname: "/success",
-          params: flight ? { flightData } : { hotelData },
-        });
-      } else {
-        showAlert("Booking Failed", "Something went wrong. Please try again.");
+          router.replace({
+            pathname: "/success",
+            params: flight ? { flightData } : { hotelData },
+          });
+        } else {
+          showAlert(
+            "Booking Failed",
+            "Something went wrong. Please try again.",
+          );
+          router.back();
+        }
+      } catch (error) {
+        console.error(error);
+        showAlert("Booking Failed", "An error occurred.");
         router.back();
+      } finally {
+        setIsProcessing(false);
       }
     } else {
       if (router.canGoBack()) {
         router.back();
       }
     }
-  }, [router, flight, hotel, user]);
+  }, [router, flight, hotel, user, userProfile, refreshProfile]);
 
   useEffect(() => {
     // Start the pulsating animation immediately

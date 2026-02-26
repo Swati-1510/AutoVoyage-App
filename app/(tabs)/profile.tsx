@@ -3,9 +3,11 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -14,12 +16,14 @@ import theme from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 
 import { doc, updateDoc } from "firebase/firestore";
+import { useCustomAlert } from "../../context/AlertContext";
 import { db } from "../../firebase/config";
-import { getTrips } from "../../services/firebaseService";
+import { getTrips, updateWalletBalance } from "../../services/firebaseService";
 
 export default function ProfileScreen() {
   const { user, userProfile, logout, refreshProfile } = useAuth();
   const router = useRouter();
+  const { showAlert } = useCustomAlert();
 
   const [seatPref, setSeatPref] = useState(
     userProfile?.preferences?.seat || "Window",
@@ -27,6 +31,9 @@ export default function ProfileScreen() {
   const [mealPref, setMealPref] = useState(
     userProfile?.preferences?.meal || "Veg",
   );
+
+  const [isTopUpModalVisible, setIsTopUpModalVisible] = useState(false);
+  const [topUpAmount, setTopUpAmount] = useState("");
 
   const [stats, setStats] = useState([
     { label: "TRIPS", value: 0 },
@@ -86,6 +93,31 @@ export default function ProfileScreen() {
     }
   };
 
+  const handleTopUp = async () => {
+    if (!user) return;
+    const amountNum = parseInt(topUpAmount, 10);
+
+    if (isNaN(amountNum) || amountNum <= 0) {
+      showAlert("Invalid Amount", "Please enter a valid top up amount.");
+      return;
+    }
+
+    try {
+      const currentBalance = userProfile?.walletBalance || 0;
+      await updateWalletBalance(user.uid, currentBalance + amountNum);
+      await refreshProfile();
+      setIsTopUpModalVisible(false);
+      setTopUpAmount("");
+      showAlert(
+        "Success",
+        `₹${amountNum.toLocaleString()} has been added to your wallet.`,
+      );
+    } catch (error) {
+      console.error("Top up error:", error);
+      showAlert("Error", "Failed to add funds. Please try again.");
+    }
+  };
+
   const memberName =
     userProfile?.profile?.legalName || user?.displayName || "Traveler";
   const avatarUrl =
@@ -110,6 +142,23 @@ export default function ProfileScreen() {
             onPress={() => router.push("/SmartProfileScreen")}
           >
             <Text style={styles.editButtonText}>EDIT PROFILE</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* ---------------- WALLET SECTION ---------------- */}
+        <View style={styles.walletContainer}>
+          <View>
+            <Text style={styles.walletLabel}>Available Balance</Text>
+            <Text style={styles.walletBalance}>
+              ₹{(userProfile?.walletBalance ?? 0).toLocaleString()}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={styles.topUpButton}
+            onPress={() => setIsTopUpModalVisible(true)}
+          >
+            <Feather name="plus" size={16} color="white" />
+            <Text style={styles.topUpButtonText}>TOP UP</Text>
           </TouchableOpacity>
         </View>
 
@@ -204,6 +253,54 @@ export default function ProfileScreen() {
 
         <View style={{ height: 80 }} />
       </ScrollView>
+
+      {/* ---------------- TOP UP MODAL ---------------- */}
+      <Modal
+        visible={isTopUpModalVisible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={() => setIsTopUpModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Top Up Wallet</Text>
+            <Text style={styles.modalSubtitle}>
+              Enter the amount you wish to add to your AutoVoyage wallet.
+            </Text>
+
+            <View style={styles.inputContainer}>
+              <Text style={styles.currencyPrefix}>₹</Text>
+              <TextInput
+                style={styles.amountInput}
+                keyboardType="numeric"
+                placeholder="0"
+                placeholderTextColor="#A0A0A0"
+                value={topUpAmount}
+                onChangeText={setTopUpAmount}
+                autoFocus
+              />
+            </View>
+
+            <View style={styles.modalButtonsRow}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => {
+                  setIsTopUpModalVisible(false);
+                  setTopUpAmount("");
+                }}
+              >
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.confirmTopUpButton}
+                onPress={handleTopUp}
+              >
+                <Text style={styles.confirmTopUpText}>Add Funds</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -263,6 +360,48 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     fontSize: 13,
     letterSpacing: 0.5,
+  },
+  walletContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: theme.colors.textDark,
+    borderRadius: 20,
+    padding: 20,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    elevation: 8,
+    shadowColor: theme.colors.primaryGold,
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  walletLabel: {
+    color: "#EAEAEA",
+    fontSize: 12,
+    textTransform: "uppercase",
+    letterSpacing: 1,
+  },
+  walletBalance: {
+    color: theme.colors.primaryGold,
+    fontSize: 28,
+    fontWeight: "900",
+    marginTop: 4,
+  },
+  topUpButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.3)",
+  },
+  topUpButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    marginLeft: 6,
+    fontSize: 12,
   },
   statsContainer: {
     flexDirection: "row",
@@ -324,4 +463,84 @@ const styles = StyleSheet.create({
   menuItemText: { fontWeight: "600", color: theme.colors.textDark },
   logoutButton: { alignItems: "center", padding: 16 },
   logoutButtonText: { color: "red", fontWeight: "bold" },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "flex-end",
+  },
+  modalContent: {
+    backgroundColor: theme.colors.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    minHeight: 300,
+  },
+  modalTitle: {
+    fontFamily: "PlayfairDisplay_700Bold",
+    fontSize: 22,
+    color: theme.colors.textDark,
+  },
+  modalSubtitle: {
+    color: theme.colors.textGray,
+    fontSize: 14,
+    marginTop: 8,
+    marginBottom: 20,
+    lineHeight: 20,
+  },
+  inputContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: theme.colors.primaryGold,
+    paddingBottom: 8,
+    marginBottom: 30,
+  },
+  currencyPrefix: {
+    fontSize: 32,
+    fontWeight: "bold",
+    color: theme.colors.textDark,
+    marginRight: 8,
+  },
+  amountInput: {
+    flex: 1,
+    fontSize: 32,
+    fontWeight: "bold",
+    color: theme.colors.textDark,
+  },
+  modalButtonsRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  cancelButton: {
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#E0E0E0",
+    width: "48%",
+  },
+  cancelButtonText: {
+    color: "#555",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
+  confirmTopUpButton: {
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 20,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: theme.colors.primaryGold,
+    width: "48%",
+    shadowColor: theme.colors.primaryGold,
+    shadowOpacity: 0.3,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  confirmTopUpText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: 14,
+  },
 });

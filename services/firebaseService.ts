@@ -394,3 +394,17 @@ export const deleteCoTraveler = async (
     throw error;
   }
 };
+
+// --- WALLET ---
+export const updateWalletBalance = async (
+  userId: string,
+  newBalance: number,
+): Promise<void> => {
+  try {
+    const userRef = doc(db, "users", userId);
+    await setDoc(userRef, { walletBalance: newBalance }, { merge: true });
+  } catch (error) {
+    console.error("Error updating wallet balance:", error);
+    throw error;
+  }
+};
