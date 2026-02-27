@@ -1,6 +1,6 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ImageBackground,
   KeyboardAvoidingView,
@@ -16,29 +16,40 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import GoogleLogo from "../assets/icons/Google.svg";
 import theme from "../constants/theme";
+import { useCustomAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 
 const bannerImage = {
   uri: "https://images.unsplash.com/photo-1594523164102-31518b04d458?q=80&w=2940&auto=format&fit=crop",
 };
 
-const LoginScreen = React.memo(() => {
+export default function LoginScreen() {
   const { login, loginWithGoogle } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [focusedInput, setFocusedInput] = useState("email");
+  const [focusedInput, setFocusedInput] = useState("");
   const router = useRouter();
+  const { showAlert } = useCustomAlert();
+  const emailRef = useRef<any>(null);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => emailRef.current?.focus(), 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleLogin = async () => {
     if (!email || !password) {
-      alert("Please enter both email and password.");
+      showAlert("Missing Fields", "Please enter both email and password.");
       return;
     }
     try {
       await login(email, password);
     } catch (error: any) {
       console.error(error);
-      alert("Login Failed: " + error.message);
+      showAlert(
+        "Login Failed",
+        error.message || "An error occurred during login.",
+      );
     }
   };
 
@@ -96,6 +107,7 @@ const LoginScreen = React.memo(() => {
                 }
               />
               <TextInput
+                ref={emailRef}
                 onChangeText={setEmail}
                 value={email}
                 style={styles.textInput}
@@ -103,7 +115,6 @@ const LoginScreen = React.memo(() => {
                 placeholderTextColor="#B0B0B0"
                 keyboardType="email-address"
                 autoCapitalize="none"
-                autoFocus={true}
                 onFocus={() => setFocusedInput("email")}
                 onBlur={() => setFocusedInput("")}
               />
@@ -172,9 +183,7 @@ const LoginScreen = React.memo(() => {
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
-});
-
-LoginScreen.displayName = "LoginScreen";
+}
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -322,5 +331,3 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
-
-export default LoginScreen;

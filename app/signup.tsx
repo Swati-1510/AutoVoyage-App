@@ -1,7 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { doc, setDoc } from "firebase/firestore";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ScrollView,
   StatusBar,
@@ -13,25 +13,33 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import theme from "../constants/theme";
+import { useCustomAlert } from "../context/AlertContext";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../firebase/config";
 
-const SignUpScreen = React.memo(() => {
+const SignUpScreen = () => {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [focusedInput, setFocusedInput] = useState("name");
+  const [focusedInput, setFocusedInput] = useState("");
   const { signup, refreshProfile } = useAuth();
   const router = useRouter();
+  const { showAlert } = useCustomAlert();
+  const nameRef = useRef<any>(null);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => nameRef.current?.focus(), 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleSignUp = async () => {
     if (!name || !email || !password) {
-      alert("Please fill in all fields.");
+      showAlert("Missing Fields", "Please fill in all fields.");
       return;
     }
     if (password !== confirmPassword) {
-      alert("Passwords do not match!");
+      showAlert("Password Mismatch", "Passwords do not match!");
       return;
     }
 
@@ -54,7 +62,10 @@ const SignUpScreen = React.memo(() => {
       }
     } catch (error: any) {
       console.error(error);
-      alert("Signup Failed: " + error.message);
+      showAlert(
+        "Signup Failed",
+        error.message || "An error occurred during signup.",
+      );
     }
   };
   return (
@@ -99,12 +110,12 @@ const SignUpScreen = React.memo(() => {
               }
             />
             <TextInput
+              ref={nameRef}
               style={styles.textInput}
               placeholder="e.g. Sarah Connor"
               placeholderTextColor="#B0B0B0"
               value={name}
               onChangeText={setName}
-              autoFocus={true}
               onFocus={() => setFocusedInput("name")}
               onBlur={() => setFocusedInput("")}
             />
@@ -216,7 +227,7 @@ const SignUpScreen = React.memo(() => {
       </ScrollView>
     </SafeAreaView>
   );
-});
+};
 
 const styles = StyleSheet.create({
   container: {

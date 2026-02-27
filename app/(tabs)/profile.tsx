@@ -16,9 +16,13 @@ import theme from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
 
 import { doc, updateDoc } from "firebase/firestore";
+// @ts-ignore
+import RazorpayCheckout from "react-native-razorpay";
 import { useCustomAlert } from "../../context/AlertContext";
+import { RAZORPAY_KEY_ID } from "../../env";
 import { db } from "../../firebase/config";
 import { getTrips, updateWalletBalance } from "../../services/firebaseService";
+import { createRazorpayOrder } from "../../services/razorpayService";
 
 export default function ProfileScreen() {
   const { user, userProfile, logout, refreshProfile } = useAuth();
@@ -103,18 +107,51 @@ export default function ProfileScreen() {
     }
 
     try {
-      const currentBalance = userProfile?.walletBalance || 0;
-      await updateWalletBalance(user.uid, currentBalance + amountNum);
-      await refreshProfile();
-      setIsTopUpModalVisible(false);
-      setTopUpAmount("");
-      showAlert(
-        "Success",
-        `₹${amountNum.toLocaleString()} has been added to your wallet.`,
-      );
+      // 1. Create Order ID securely
+      const orderId = await createRazorpayOrder(amountNum);
+
+      // 2. Open Native Razorpay Checkout
+      const options = {
+        description: "AutoVoyage Wallet Recharge",
+        image: "https://cdn-icons-png.flaticon.com/512/3135/3135695.png",
+        currency: "INR",
+        key: RAZORPAY_KEY_ID,
+        amount: amountNum * 100, // Amount is in currency subunits. 100 paise = 1 INR
+        name: "AutoVoyage",
+        order_id: orderId,
+        prefill: {
+          email: user.email || "user@example.com",
+          contact: "9999999999",
+          name:
+            userProfile?.profile?.legalName || user?.displayName || "Traveler",
+        },
+        theme: { color: theme.colors.primaryGold },
+      };
+
+      RazorpayCheckout.open(options)
+        .then(async (data: any) => {
+          // 3. Payment Success - Add to Wallet
+          const currentBalance = userProfile?.walletBalance || 0;
+          await updateWalletBalance(user.uid, currentBalance + amountNum);
+          await refreshProfile();
+          setIsTopUpModalVisible(false);
+          setTopUpAmount("");
+          showAlert(
+            "Payment Successful!",
+            `₹${amountNum.toLocaleString()} added. Ref: ${data.razorpay_payment_id}`,
+          );
+        })
+        .catch((error: any) => {
+          // Payment Failed / Cancelled
+          console.error(error);
+          showAlert(
+            "Payment Failed",
+            `${error.description || error.code || "User cancelled"}`,
+          );
+        });
     } catch (error) {
       console.error("Top up error:", error);
-      showAlert("Error", "Failed to add funds. Please try again.");
+      showAlert("Error", "Failed to initialize payment gateway.");
     }
   };
 

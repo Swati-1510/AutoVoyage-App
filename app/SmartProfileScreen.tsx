@@ -2,7 +2,7 @@ import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { doc, updateDoc } from "firebase/firestore";
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -25,7 +25,13 @@ const SmartProfileScreen = () => {
   const [step, setStep] = useState(1);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [focusedInput, setFocusedInput] = useState<string>("legalName");
+  const [focusedInput, setFocusedInput] = useState<string>("");
+  const legalNameRef = useRef<any>(null);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => legalNameRef.current?.focus(), 100);
+    return () => clearTimeout(timer);
+  }, []);
 
   const [formData, setFormData] = useState({
     legalName: "",
@@ -105,247 +111,272 @@ const SmartProfileScreen = () => {
     }
   };
 
-  const renderStep1 = () => (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardIconContainer}>
-          <FontAwesome5 name="address-card" size={20} color="#365314" />
-        </View>
-        <Text style={styles.cardTitle}>Identity</Text>
-      </View>
-
-      <Text style={styles.inputLabel}>LEGAL NAME</Text>
-      <View
-        style={[
-          styles.inputWrapper,
-          focusedInput === "legalName" && styles.inputWrapperFocused,
-        ]}
-      >
-        <TextInput
-          style={styles.textInput}
-          placeholder="As on Passport"
-          value={formData.legalName}
-          onChangeText={(t) => updateForm("legalName", t)}
-          autoFocus={true}
-          onFocus={() => setFocusedInput("legalName")}
-          onBlur={() => setFocusedInput("")}
-        />
-      </View>
-
-      <Text style={styles.inputLabel}>PASSPORT NUMBER</Text>
-      <View
-        style={[
-          styles.inputWrapper,
-          focusedInput === "passportId" && styles.inputWrapperFocused,
-        ]}
-      >
-        <TextInput
-          style={styles.textInput}
-          placeholder="X1234567"
-          value={formData.passportId}
-          onChangeText={(t) => updateForm("passportId", t)}
-          onFocus={() => setFocusedInput("passportId")}
-          onBlur={() => setFocusedInput("")}
-        />
-        <Feather name="lock" size={18} color="#A0A0A0" />
-      </View>
-
-      {/* NEW FIELDS */}
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <View style={{ width: "48%" }}>
-          <Text style={styles.inputLabel}>DOB (DD/MM/YYYY)</Text>
-          <View
-            style={[
-              styles.inputWrapper,
-              focusedInput === "dob" && styles.inputWrapperFocused,
-            ]}
-          >
-            <TextInput
-              style={styles.textInput}
-              placeholder="01/01/1990"
-              value={formData.dob}
-              onChangeText={(t) => updateForm("dob", t)}
-              keyboardType="numeric"
-              onFocus={() => setFocusedInput("dob")}
-              onBlur={() => setFocusedInput("")}
-            />
+  const step1 = useMemo(
+    () => (
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <View style={styles.cardIconContainer}>
+            <FontAwesome5 name="address-card" size={20} color="#365314" />
           </View>
+          <Text style={styles.cardTitle}>Identity</Text>
         </View>
-        <View style={{ width: "48%" }}>
-          <Text style={styles.inputLabel}>GENDER</Text>
-          <View style={styles.optionSelector}>
-            <TouchableOpacity
-              onPress={() => updateForm("gender", "Male")}
+
+        <Text style={styles.inputLabel}>LEGAL NAME</Text>
+        <View
+          style={[
+            styles.inputWrapper,
+            focusedInput === "legalName" && styles.inputWrapperFocused,
+          ]}
+        >
+          <TextInput
+            ref={legalNameRef}
+            style={styles.textInput}
+            placeholder="As on Passport"
+            value={formData.legalName}
+            onChangeText={(t) => updateForm("legalName", t)}
+            onFocus={() => setFocusedInput("legalName")}
+            onBlur={() => setFocusedInput("")}
+          />
+        </View>
+
+        <Text style={styles.inputLabel}>PASSPORT NUMBER</Text>
+        <View
+          style={[
+            styles.inputWrapper,
+            focusedInput === "passportId" && styles.inputWrapperFocused,
+          ]}
+        >
+          <TextInput
+            style={styles.textInput}
+            placeholder="X1234567"
+            value={formData.passportId}
+            onChangeText={(t) => updateForm("passportId", t)}
+            onFocus={() => setFocusedInput("passportId")}
+            onBlur={() => setFocusedInput("")}
+          />
+          <Feather name="lock" size={18} color="#A0A0A0" />
+        </View>
+
+        {/* NEW FIELDS */}
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <View style={{ width: "48%" }}>
+            <Text style={styles.inputLabel}>DOB (DD/MM/YYYY)</Text>
+            <View
               style={[
-                styles.miniButton,
-                formData.gender === "Male" && styles.optionButtonActive,
+                styles.inputWrapper,
+                focusedInput === "dob" && styles.inputWrapperFocused,
               ]}
             >
-              <Text
+              <TextInput
+                style={styles.textInput}
+                placeholder="01/01/1990"
+                value={formData.dob}
+                onChangeText={(t) => updateForm("dob", t)}
+                keyboardType="numeric"
+                onFocus={() => setFocusedInput("dob")}
+                onBlur={() => setFocusedInput("")}
+              />
+            </View>
+          </View>
+          <View style={{ width: "48%" }}>
+            <Text style={styles.inputLabel}>GENDER</Text>
+            <View style={styles.optionSelector}>
+              <TouchableOpacity
+                onPress={() => updateForm("gender", "Male")}
                 style={[
-                  styles.optionText,
-                  formData.gender === "Male" && styles.optionTextActive,
+                  styles.miniButton,
+                  formData.gender === "Male" && styles.optionButtonActive,
                 ]}
               >
-                M
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => updateForm("gender", "Female")}
-              style={[
-                styles.miniButton,
-                formData.gender === "Female" && styles.optionButtonActive,
-              ]}
-            >
-              <Text
+                <Text
+                  style={[
+                    styles.optionText,
+                    formData.gender === "Male" && styles.optionTextActive,
+                  ]}
+                >
+                  M
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => updateForm("gender", "Female")}
                 style={[
-                  styles.optionText,
-                  formData.gender === "Female" && styles.optionTextActive,
+                  styles.miniButton,
+                  formData.gender === "Female" && styles.optionButtonActive,
                 ]}
               >
-                F
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.optionText,
+                    formData.gender === "Female" && styles.optionTextActive,
+                  ]}
+                >
+                  F
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </View>
-    </View>
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    ),
+    [
+      focusedInput,
+      formData.legalName,
+      formData.passportId,
+      formData.dob,
+      formData.gender,
+    ],
   );
 
-  const renderStep2 = () => (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardIconContainer}>
-          <Feather name="sliders" size={20} color="#365314" />
+  const step2 = useMemo(
+    () => (
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <View style={styles.cardIconContainer}>
+            <Feather name="sliders" size={20} color="#365314" />
+          </View>
+          <Text style={styles.cardTitle}>Travel Preferences</Text>
         </View>
-        <Text style={styles.cardTitle}>Travel Preferences</Text>
-      </View>
 
-      <Text style={styles.inputLabel}>SEAT PREFERENCE</Text>
-      <View style={styles.optionSelector}>
-        <TouchableOpacity
-          onPress={() => updateForm("seatPreference", "Aisle")}
-          style={[
-            styles.optionButton,
-            formData.seatPreference === "Aisle" && styles.optionButtonActive,
-          ]}
-        >
-          <Text
+        <Text style={styles.inputLabel}>SEAT PREFERENCE</Text>
+        <View style={styles.optionSelector}>
+          <TouchableOpacity
+            onPress={() => updateForm("seatPreference", "Aisle")}
             style={[
-              styles.optionText,
-              formData.seatPreference === "Aisle" && styles.optionTextActive,
+              styles.optionButton,
+              formData.seatPreference === "Aisle" && styles.optionButtonActive,
             ]}
           >
-            Aisle
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => updateForm("seatPreference", "Window")}
-          style={[
-            styles.optionButton,
-            formData.seatPreference === "Window" && styles.optionButtonActive,
-          ]}
-        >
-          <Text
+            <Text
+              style={[
+                styles.optionText,
+                formData.seatPreference === "Aisle" && styles.optionTextActive,
+              ]}
+            >
+              Aisle
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => updateForm("seatPreference", "Window")}
             style={[
-              styles.optionText,
-              formData.seatPreference === "Window" && styles.optionTextActive,
+              styles.optionButton,
+              formData.seatPreference === "Window" && styles.optionButtonActive,
             ]}
           >
-            Window
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <Text
+              style={[
+                styles.optionText,
+                formData.seatPreference === "Window" && styles.optionTextActive,
+              ]}
+            >
+              Window
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      <Text style={styles.inputLabel}>MEAL PREFERENCE</Text>
-      <View style={styles.optionSelector}>
-        <TouchableOpacity
-          onPress={() => updateForm("mealPreference", "Veg")}
-          style={[
-            styles.optionButton,
-            formData.mealPreference === "Veg" && styles.optionButtonActive,
-          ]}
-        >
-          <Text
+        <Text style={styles.inputLabel}>MEAL PREFERENCE</Text>
+        <View style={styles.optionSelector}>
+          <TouchableOpacity
+            onPress={() => updateForm("mealPreference", "Veg")}
             style={[
-              styles.optionText,
-              formData.mealPreference === "Veg" && styles.optionTextActive,
+              styles.optionButton,
+              formData.mealPreference === "Veg" && styles.optionButtonActive,
             ]}
           >
-            Veg
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => updateForm("mealPreference", "Non-Veg")}
-          style={[
-            styles.optionButton,
-            formData.mealPreference === "Non-Veg" && styles.optionButtonActive,
-          ]}
-        >
-          <Text
+            <Text
+              style={[
+                styles.optionText,
+                formData.mealPreference === "Veg" && styles.optionTextActive,
+              ]}
+            >
+              Veg
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => updateForm("mealPreference", "Non-Veg")}
             style={[
-              styles.optionText,
-              formData.mealPreference === "Non-Veg" && styles.optionTextActive,
+              styles.optionButton,
+              formData.mealPreference === "Non-Veg" &&
+                styles.optionButtonActive,
             ]}
           >
-            Non-Veg
-          </Text>
-        </TouchableOpacity>
-      </View>
+            <Text
+              style={[
+                styles.optionText,
+                formData.mealPreference === "Non-Veg" &&
+                  styles.optionTextActive,
+              ]}
+            >
+              Non-Veg
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-      {/* NEW FIELD */}
-      <Text style={styles.inputLabel}>PREFERRED AIRLINE</Text>
-      <View
-        style={[
-          styles.inputWrapper,
-          focusedInput === "airlinePreference" && styles.inputWrapperFocused,
-        ]}
-      >
-        <TextInput
-          style={styles.textInput}
-          placeholder="e.g. Indigo, Emirates (Optional)"
-          value={formData.airlinePreference}
-          onChangeText={(t) => updateForm("airlinePreference", t)}
-          onFocus={() => setFocusedInput("airlinePreference")}
-          onBlur={() => setFocusedInput("")}
-        />
+        {/* NEW FIELD */}
+        <Text style={styles.inputLabel}>PREFERRED AIRLINE</Text>
+        <View
+          style={[
+            styles.inputWrapper,
+            focusedInput === "airlinePreference" && styles.inputWrapperFocused,
+          ]}
+        >
+          <TextInput
+            style={styles.textInput}
+            placeholder="e.g. Indigo, Emirates (Optional)"
+            value={formData.airlinePreference}
+            onChangeText={(t) => updateForm("airlinePreference", t)}
+            onFocus={() => setFocusedInput("airlinePreference")}
+            onBlur={() => setFocusedInput("")}
+          />
+        </View>
       </View>
-    </View>
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    ),
+    [
+      focusedInput,
+      formData.seatPreference,
+      formData.mealPreference,
+      formData.airlinePreference,
+    ],
   );
 
-  const renderStep3 = () => (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardIconContainer}>
-          <FontAwesome5 name="plane-departure" size={20} color="#365314" />
+  const step3 = useMemo(
+    () => (
+      <View style={styles.card}>
+        <View style={styles.cardHeader}>
+          <View style={styles.cardIconContainer}>
+            <FontAwesome5 name="plane-departure" size={20} color="#365314" />
+          </View>
+          <Text style={styles.cardTitle}>Home Base</Text>
         </View>
-        <Text style={styles.cardTitle}>Home Base</Text>
+        <Text style={styles.inputLabel}>HOME AIRPORT CODE</Text>
+        <View
+          style={[
+            styles.inputWrapper,
+            focusedInput === "homeAirport" && styles.inputWrapperFocused,
+          ]}
+        >
+          <TextInput
+            style={styles.textInput}
+            placeholder="e.g. BOM, DEL, DXB"
+            autoCapitalize="characters"
+            value={formData.homeAirport}
+            onChangeText={(t) => updateForm("homeAirport", t)}
+            onFocus={() => setFocusedInput("homeAirport")}
+            onBlur={() => setFocusedInput("")}
+          />
+        </View>
+        <View style={{ flexDirection: "row", marginTop: 10 }}>
+          <Feather name="shield" size={24} color="#C5A24D" />
+          <Text style={{ marginLeft: 10, color: "#666", flex: 1 }}>
+            Your data is encrypted and stored securely. Biometrics will be
+            enabled for bookings.
+          </Text>
+        </View>
       </View>
-      <Text style={styles.inputLabel}>HOME AIRPORT CODE</Text>
-      <View
-        style={[
-          styles.inputWrapper,
-          focusedInput === "homeAirport" && styles.inputWrapperFocused,
-        ]}
-      >
-        <TextInput
-          style={styles.textInput}
-          placeholder="e.g. BOM, DEL, DXB"
-          autoCapitalize="characters"
-          value={formData.homeAirport}
-          onChangeText={(t) => updateForm("homeAirport", t)}
-          onFocus={() => setFocusedInput("homeAirport")}
-          onBlur={() => setFocusedInput("")}
-        />
-      </View>
-      <View style={{ flexDirection: "row", marginTop: 10 }}>
-        <Feather name="shield" size={24} color="#C5A24D" />
-        <Text style={{ marginLeft: 10, color: "#666", flex: 1 }}>
-          Your data is encrypted and stored securely. Biometrics will be enabled
-          for bookings.
-        </Text>
-      </View>
-    </View>
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    ),
+    [focusedInput, formData.homeAirport],
   );
 
   return (
@@ -378,9 +409,9 @@ const SmartProfileScreen = () => {
           </TouchableOpacity>
         </View>
 
-        {step === 1 && renderStep1()}
-        {step === 2 && renderStep2()}
-        {step === 3 && renderStep3()}
+        {step === 1 && step1}
+        {step === 2 && step2}
+        {step === 3 && step3}
       </ScrollView>
 
       <View style={styles.footer}>
