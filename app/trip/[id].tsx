@@ -1,4 +1,4 @@
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -119,9 +119,10 @@ export default function TripDetailsScreen() {
               style={styles.iconButton}
               onPress={() => setIsFavorite(!isFavorite)}
             >
-              <Ionicons
-                name={isFavorite ? "heart" : "heart-outline"}
-                size={24}
+              <FontAwesome5
+                name="heart"
+                solid={isFavorite}
+                size={22}
                 color={isFavorite ? "#E63946" : "#FFF"}
               />
             </TouchableOpacity>
@@ -169,9 +170,9 @@ export default function TripDetailsScreen() {
             )}
             {destination.details?.flight && (
               <View style={styles.statTag}>
-                <Ionicons
-                  name="airplane"
-                  size={16}
+                <FontAwesome5
+                  name="plane"
+                  size={15}
                   color={theme.colors.primaryGold}
                 />
                 <Text style={styles.statText}>

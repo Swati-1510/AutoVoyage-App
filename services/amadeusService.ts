@@ -229,6 +229,30 @@ export const searchHotels = async (
   }
 };
 
+// Regional realistic fallbacks
+const popularHotels: Record<string, string[]> = {
+  bal: ["The St. Regis Bali Resort", "W Bali - Seminyak", "AYANA Resort Bali"],
+  dps: ["The St. Regis Bali Resort", "W Bali - Seminyak", "AYANA Resort Bali"], // Bali
+  dxb: ["Burj Al Arab Jumeirah", "Atlantis, The Palm", "Armani Hotel Dubai"], // Dubai
+  lhr: ["The Ritz London", "The Savoy", "Shangri-La The Shard"], // London
+  lon: ["The Ritz London", "The Savoy", "Shangri-La The Shard"],
+  par: ["The Ritz Paris", "Four Seasons Hotel George V", "Le Meurice"], // Paris
+  cdg: ["The Ritz Paris", "Four Seasons Hotel George V", "Le Meurice"],
+  sin: ["Marina Bay Sands", "Raffles Hotel", "The Fullerton Hotel"], // Singapore
+  nyc: ["The Plaza", "The Ritz-Carlton New York", "The St. Regis New York"],
+  jfk: ["The Plaza", "The Ritz-Carlton New York", "The St. Regis New York"],
+  tok: ["Aman Tokyo", "The Peninsula Tokyo", "Mandarin Oriental"],
+  hnd: ["Aman Tokyo", "The Peninsula Tokyo", "Mandarin Oriental"],
+  bom: ["The Taj Mahal Palace", "The Oberoi", "Trident Nariman Point"], // Mumbai
+  del: ["The Leela Palace", "The Taj Mahal Hotel", "The Roseate"], // Delhi
+  rom: ["Hotel Eden", "Hassler Roma", "Rome Cavalieri"], // Rome
+  fco: ["Hotel Eden", "Hassler Roma", "Rome Cavalieri"],
+};
+
+// Generic name generators for other cities
+const genericPrefixes = ["The Grand", "Royal", "Oasis", "Luxe", "Nova", "Aura"];
+const genericSuffixes = ["Plaza", "Resort & Spa", "Palace", "Boutique Hotel", "Retreat"];
+
 // Helper for generating fallback hotels since Amadeus Test API lacks inventory
 const fallbackHotels = (
   cityCode: string,
@@ -236,14 +260,20 @@ const fallbackHotels = (
   checkInDate: string,
   checkOutDate: string,
 ) => {
-  // Try to capitalize city name nicely
-  const cityName =
-    cityCode.charAt(0).toUpperCase() + cityCode.slice(1).toLowerCase();
+  const cityName = cityCode.charAt(0).toUpperCase() + cityCode.slice(1).toLowerCase();
+  const searchKey = cityCode.toLowerCase().substring(0, 3);
+  
+  // Use realistic manual list if it matches a popular city, otherwise generate dynamic names
+  const hotelNames = popularHotels[searchKey] || [
+    `${genericPrefixes[Math.floor(Math.random() * genericPrefixes.length)]} ${cityName} ${genericSuffixes[0]}`,
+    `${cityName} ${genericSuffixes[1]}`,
+    `${genericPrefixes[Math.floor(Math.random() * genericPrefixes.length)]} ${genericSuffixes[3]}, ${cityName}`,
+  ];
 
   return [
     {
       id: `MOCK-${cityCode}-1`,
-      name: `Taj Resort & Spa, ${cityName}`,
+      name: hotelNames[0],
       price: `₹${Math.floor(Math.random() * 5000) + 7000}`,
       address: `Luxury Avenue, ${cityName}`,
       rating: "5 stars",
@@ -253,7 +283,7 @@ const fallbackHotels = (
     },
     {
       id: `MOCK-${cityCode}-2`,
-      name: `Courtyard by Marriott`,
+      name: hotelNames[1],
       price: `₹${Math.floor(Math.random() * 3000) + 4000}`,
       address: `Downtown District, ${cityName}`,
       rating: "4 stars",
@@ -263,7 +293,7 @@ const fallbackHotels = (
     },
     {
       id: `MOCK-${cityCode}-3`,
-      name: `Le Méridien Retreat`,
+      name: hotelNames[2],
       price: `₹${Math.floor(Math.random() * 2000) + 2500}`,
       address: `City Center, ${cityName}`,
       rating: "4 stars",

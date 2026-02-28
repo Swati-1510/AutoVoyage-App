@@ -1,6 +1,16 @@
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+// expo-speech-recognition is a native module — requires dev client rebuild.
+// Lazy-load so the app doesn't crash if the native module isn't compiled yet.
+let ExpoSpeechRecognitionModule: any = null;
+let useSpeechRecognitionEvent: (event: string, cb: (e: any) => void) => void = () => {};
+try {
+  const speechLib = require('expo-speech-recognition');
+  ExpoSpeechRecognitionModule = speechLib.ExpoSpeechRecognitionModule;
+  useSpeechRecognitionEvent = speechLib.useSpeechRecognitionEvent;
+} catch (_) {}
+
 import {
   addDoc,
   collection,
@@ -18,8 +28,8 @@ import {
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
+  KeyboardEvent,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -37,7 +47,10 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import theme from "../../constants/theme";
 import { useCustomAlert } from "../../context/AlertContext";
 import { useAuth } from "../../context/AuthContext";
@@ -145,6 +158,78 @@ export default function AssistantScreen() {
 
   const sidebarTranslateX = useSharedValue(-SCREEN_WIDTH * 0.75);
   const overlayOpacity = useSharedValue(0);
+
+  // Speech-to-text state
+  const [isRecording, setIsRecording] = useState(false);
+  const micPulse = useSharedValue(1);
+  const micPulseStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: micPulse.value }],
+    opacity: micPulse.value > 1 ? 1 : 0.7 + (micPulse.value - 0.7) * 1.5,
+  }));
+
+  // Speech recognition events
+  useSpeechRecognitionEvent("result", (event: any) => {
+    if (event.results?.[0]) setInput(event.results[0].transcript);
+  });
+  useSpeechRecognitionEvent("end", () => {
+    setIsRecording(false);
+    micPulse.value = withTiming(1);
+  });
+  useSpeechRecognitionEvent("error", () => {
+    setIsRecording(false);
+    micPulse.value = withTiming(1);
+  });
+
+  const handleMicPress = async () => {
+    if (!ExpoSpeechRecognitionModule) {
+      showAlert('Voice Input', 'Voice input requires a dev client rebuild. Run: npx expo run:android');
+      return;
+    }
+    if (isRecording) {
+      ExpoSpeechRecognitionModule.stop();
+      return;
+    }
+    try {
+      const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if (!granted) return;
+      setInput('');
+      setIsRecording(true);
+      micPulse.value = withRepeat(
+        withSequence(withTiming(1.25, { duration: 600 }), withTiming(1, { duration: 600 })),
+        -1,
+        false,
+      );
+      ExpoSpeechRecognitionModule.start({ lang: 'en-US', interimResults: true });
+    } catch (e) {
+      setIsRecording(false);
+      micPulse.value = withTiming(1);
+    }
+  };
+
+  // Android: smooth keyboard animation using reanimated
+  const kbHeightSV = useSharedValue(0);
+  const inputBarAndroidStyle = useAnimatedStyle(() => ({
+    marginBottom: kbHeightSV.value,
+  }));
+
+  useEffect(() => {
+    if (Platform.OS === "android") {
+      const onShow = (e: KeyboardEvent) => {
+        kbHeightSV.value = withTiming(e.endCoordinates.height, {
+          duration: e.duration || 250,
+        });
+      };
+      const onHide = (e: KeyboardEvent) => {
+        kbHeightSV.value = withTiming(0, { duration: e.duration || 250 });
+      };
+      const showSub = Keyboard.addListener("keyboardDidShow", onShow);
+      const hideSub = Keyboard.addListener("keyboardDidHide", onHide);
+      return () => {
+        showSub.remove();
+        hideSub.remove();
+      };
+    }
+  }, []);
 
   // Default Init Message
   const getInitMessage = (): Message => ({
@@ -731,12 +816,12 @@ export default function AssistantScreen() {
         </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 60 : 0}
-      >
-        <View style={{ flex: 1 }}>
+      {Platform.OS === "ios" ? (
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior="padding"
+          keyboardVerticalOffset={60}
+        >
           <View style={{ flex: 1 }}>
             <FlatList
               ref={flatListRef}
@@ -755,7 +840,6 @@ export default function AssistantScreen() {
               keyboardDismissMode="on-drag"
             />
           </View>
-
           {history.length < 3 && (
             <View style={styles.chipsContainer}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -773,11 +857,10 @@ export default function AssistantScreen() {
               </ScrollView>
             </View>
           )}
-
           <View
             style={[
               styles.inputWrapper,
-              { paddingBottom: Math.max(insets.bottom, 15) },
+              { paddingBottom: Math.max(insets.bottom, 8) },
             ]}
           >
             <View style={styles.inputContainer}>
@@ -802,8 +885,98 @@ export default function AssistantScreen() {
               </TouchableOpacity>
             </View>
           </View>
+        </KeyboardAvoidingView>
+      ) : (
+        <View style={{ flex: 1 }}>
+          <View style={{ flex: 1 }}>
+            <FlatList
+              ref={flatListRef}
+              data={history}
+              renderItem={renderMessage}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={styles.chatContainer}
+              inverted
+              ListHeaderComponent={() => (
+                <>
+                  <HotelResultsComponent />
+                  <FlightResultsComponent />
+                </>
+              )}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+            />
+          </View>
+          {history.length < 3 && (
+            <View style={styles.chipsContainer}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {["Flights to Goa", "Weekend Trip", "Cheap flights"].map(
+                  (chip, i) => (
+                    <TouchableOpacity
+                      key={i}
+                      style={styles.chip}
+                      onPress={() => handleSend(chip)}
+                    >
+                      <Text style={styles.chipText}>{chip}</Text>
+                    </TouchableOpacity>
+                  ),
+                )}
+              </ScrollView>
+            </View>
+          )}
+          <Animated.View
+            style={[
+              styles.inputWrapper,
+              { paddingBottom: 8 },
+              inputBarAndroidStyle,
+            ]}
+          >
+            <View style={styles.inputContainer}>
+              <TextInput
+                style={styles.textInput}
+                value={input}
+                onChangeText={setInput}
+                placeholder={
+                  isRecording
+                    ? "Listening…"
+                    : "Message your travel concierge..."
+                }
+                placeholderTextColor={
+                  isRecording ? theme.colors.primaryGold : theme.colors.textGray
+                }
+                returnKeyType="send"
+                onSubmitEditing={() => handleSend()}
+              />
+              {/* Mic button */}
+              <Animated.View style={micPulseStyle}>
+                <TouchableOpacity
+                  onPress={handleMicPress}
+                  style={[
+                    styles.micButton,
+                    isRecording && styles.micButtonActive,
+                  ]}
+                >
+                  <Feather
+                    name="mic"
+                    size={18}
+                    color={isRecording ? "#fff" : theme.colors.textGray}
+                  />
+                </TouchableOpacity>
+              </Animated.View>
+              {/* Send button */}
+              <TouchableOpacity
+                onPress={() => handleSend()}
+                style={[
+                  styles.sendButton,
+                  loading && { backgroundColor: theme.colors.textGray },
+                ]}
+                disabled={loading}
+              >
+                <Feather name="arrow-up" size={20} color="white" />
+              </TouchableOpacity>
+            </View>
+          </Animated.View>
         </View>
-      </KeyboardAvoidingView>
+      )}
 
       {/* --- SIDEBAR COMPONENTS --- */}
       {isSidebarOpen && (
@@ -1170,5 +1343,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: theme.colors.textGray,
     marginTop: 4,
+  },
+  micButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#F0EDE8",
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 6,
+  },
+  micButtonActive: {
+    backgroundColor: "#E53935",
   },
 });

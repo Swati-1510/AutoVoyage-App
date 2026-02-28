@@ -3,7 +3,9 @@ import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -165,7 +167,7 @@ export default function ProfileScreen() {
     : "GUEST";
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>My Profile</Text>
@@ -298,7 +300,10 @@ export default function ProfileScreen() {
         animationType="slide"
         onRequestClose={() => setIsTopUpModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior="padding"
+        >
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Top Up Wallet</Text>
             <Text style={styles.modalSubtitle}>
@@ -336,7 +341,7 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

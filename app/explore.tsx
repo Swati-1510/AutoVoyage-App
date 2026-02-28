@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   FlatList,
   ImageBackground,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,7 +12,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context";
+
 import theme from "../constants/theme";
 import { Destination, getAllDestinations } from "../services/firebaseService";
 import { getOptimizedUrl } from "../utils/imageUtils";
@@ -29,7 +29,6 @@ const FILTER_CHIPS = [
 
 export default function ExploreScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
 
   // State Management
   const [allDestinations, setAllDestinations] = useState<Destination[]>([]);
@@ -186,12 +185,10 @@ export default function ExploreScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>
-          Explore All
-        </Text>
+        <Text style={styles.headerTitle}>Explore All</Text>
       </View>
 
       {/* Search Input Bar */}

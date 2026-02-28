@@ -34,7 +34,17 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Allow AutoVoyage to use the microphone for voice input.",
+          "speechRecognitionPermission": "Allow AutoVoyage to recognise your speech for voice prompts.",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

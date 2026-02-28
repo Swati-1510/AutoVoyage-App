@@ -26,7 +26,28 @@ import { getOptimizedUrl } from "../../utils/imageUtils"; // Import from new uti
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { user, refreshFavorites } = useAuth(); // Import refreshFavorites
+  const { user, userProfile, refreshFavorites } = useAuth();
+
+  // Dynamic greeting based on time of day
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "Good Morning";
+    if (hour < 17) return "Good Afternoon";
+    return "Good Evening";
+  };
+
+  // Greeting emoji based on time
+  const getEmoji = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return "☀️";
+    if (hour < 17) return "🌤️";
+    return "🌙";
+  };
+
+  const firstName =
+    userProfile?.profile?.legalName?.split(" ")[0] ||
+    userProfile?.fullName?.split(" ")[0] ||
+    "Traveller";
   const [trending, setTrending] = useState<Destination[]>([]);
   const [weekend, setWeekend] = useState<Destination[]>([]);
   const [loading, setLoading] = useState(true);
@@ -149,7 +170,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 120 }}
@@ -157,16 +178,10 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.headerWelcome}>WELCOME BACK</Text>
-            <Text style={styles.headerName}>Good Morning, Swati ☀️</Text>
+            <Text style={styles.headerName}>
+              {getGreeting()}, {firstName} {getEmoji()}
+            </Text>
           </View>
-          <TouchableOpacity style={styles.notificationButton}>
-            <MaterialCommunityIcons
-              name="bell-outline"
-              size={24}
-              color={theme.colors.textDark}
-            />
-            <View style={styles.notificationDot} />
-          </TouchableOpacity>
         </View>
         <TouchableOpacity
           onPress={() => router.push("/chat")}

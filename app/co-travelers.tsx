@@ -22,6 +22,16 @@ import {
   getCoTravelers,
   saveCoTraveler,
 } from "../services/firebaseService";
+import { FocusInput } from "../components/ui/FocusInput";
+
+/** Auto-formats input as DD/MM/YYYY by inserting slashes after digit groups */
+const formatDate = (text: string): string => {
+  const digits = text.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+};
+
 
 // Theme constants based on user requirements
 const theme = {
@@ -251,10 +261,7 @@ export default function CoTravelersScreen() {
         transparent={true}
         onRequestClose={() => setModalVisible(false)}
       >
-        <KeyboardAvoidingView
-          style={styles.modalOverlay}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
@@ -273,45 +280,43 @@ export default function CoTravelersScreen() {
               contentContainerStyle={styles.formContainer}
             >
               <Text style={styles.inputLabel}>Legal Full Name</Text>
-              <TextInput
-                style={styles.input}
+              <FocusInput
                 placeholder="As it appears on passport"
-                placeholderTextColor={theme.colors.textLight}
                 value={legalName}
                 onChangeText={setLegalName}
+                returnKeyType="next"
               />
 
               <View style={styles.row}>
                 <View style={[styles.inputGroup, { marginRight: 10 }]}>
                   <Text style={styles.inputLabel}>Passport Number</Text>
-                  <TextInput
-                    style={styles.input}
+                  <FocusInput
                     placeholder="Document No."
-                    placeholderTextColor={theme.colors.textLight}
                     value={passportId}
                     onChangeText={setPassportId}
                     autoCapitalize="characters"
+                    returnKeyType="next"
                   />
                 </View>
                 <View style={styles.inputGroup}>
                   <Text style={styles.inputLabel}>Expiry Date</Text>
-                  <TextInput
-                    style={styles.input}
+                  <FocusInput
                     placeholder="DD/MM/YYYY"
-                    placeholderTextColor={theme.colors.textLight}
                     value={passportExpiry}
-                    onChangeText={setPassportExpiry}
+                    onChangeText={(t) => setPassportExpiry(formatDate(t))}
+                    keyboardType="numeric"
+                    returnKeyType="next"
                   />
                 </View>
               </View>
 
               <Text style={styles.inputLabel}>Date of Birth</Text>
-              <TextInput
-                style={styles.input}
+              <FocusInput
                 placeholder="DD/MM/YYYY"
-                placeholderTextColor={theme.colors.textLight}
                 value={dob}
-                onChangeText={setDob}
+                onChangeText={(t) => setDob(formatDate(t))}
+                keyboardType="numeric"
+                returnKeyType="done"
               />
 
               <Text style={styles.sectionTitle}>Gender</Text>

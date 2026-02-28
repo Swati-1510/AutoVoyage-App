@@ -1,5 +1,5 @@
 import { Feather, MaterialCommunityIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router"; // Import useRouter
+import { useFocusEffect, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -79,7 +79,19 @@ export default function FavoritesScreen() {
     };
 
     fetchUserFavorites();
-  }, [user]); // Re-fetch when user changes
+  }, [user]); // initial load on mount / user change
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.uid) {
+        setLoadingFavorites(true);
+        getFavoritedDestinations(user.uid)
+          .then((favorites) => setFavoritedDestinations(favorites))
+          .catch(() => setFavoritedDestinations([]))
+          .finally(() => setLoadingFavorites(false));
+      }
+    }, [user])
+  );
 
   const handleRemoveFavorite = useCallback(
     async (destinationId: string) => {
@@ -153,7 +165,7 @@ export default function FavoritesScreen() {
 
   if (loadingFavorites || wishlistLoading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top"]}>
         <View style={styles.loadingContent}>
           <ActivityIndicator size="large" color={theme.colors.primaryGold} />
         </View>
@@ -163,7 +175,7 @@ export default function FavoritesScreen() {
 
   if (favoritedDestinations.length === 0) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={["top"]}>
         <View style={styles.content}>
           <View style={styles.iconContainer}>
             <Feather name="wind" size={32} color={theme.colors.primaryGold} />
@@ -187,7 +199,7 @@ export default function FavoritesScreen() {
         style={styles.backgroundImage}
         blurRadius={20}
       >
-        <SafeAreaView style={styles.container}>
+        <SafeAreaView style={styles.container} edges={["top"]}>
           <View style={styles.header}>
             <TouchableOpacity
               onPress={() => {

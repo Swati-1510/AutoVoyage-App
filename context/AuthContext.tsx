@@ -15,7 +15,7 @@ import {
   signOut,
   User,
 } from "firebase/auth";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { auth, db } from "../firebase/config";
 
 // Define the FULL shape of the User Profile stored in Firestore
@@ -188,7 +188,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   );
   const updateWishlistNote = useCallback(
     async (itemId: string, note: string) => {
-      if (user) console.log("Updating note", itemId, note);
+      if (!user) return;
+      // Update local state immediately so the UI reflects the change
+      setWishlistNotes((prev) => ({ ...prev, [itemId]: note }));
+      try {
+        // Use dot-notation to write only this one note key in Firestore
+        await updateDoc(doc(db, "users", user.uid), {
+          [`wishlistNotes.${itemId}`]: note,
+        });
+      } catch (error) {
+        console.error("Failed to save note:", error);
+      }
     },
     [user],
   );

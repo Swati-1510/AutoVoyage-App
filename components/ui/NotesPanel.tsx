@@ -1,9 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, KeyboardAvoidingView, Platform, ImageBackground } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
-import theme from '../../constants/theme';
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Animated,
+  ImageBackground,
+  Keyboard,
+  KeyboardEvent,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import theme from "../../constants/theme";
 
-const paperTextureUrl = 'https://www.transparenttextures.com/patterns/paper.png';
+const paperTextureUrl =
+  "https://www.transparenttextures.com/patterns/paper.png";
 
 interface NotesPanelProps {
   itemId: string;
@@ -12,26 +25,58 @@ interface NotesPanelProps {
 }
 
 export const NotesPanel = ({ itemId, note, onNoteChange }: NotesPanelProps) => {
+  const insets = useSafeAreaInsets();
   const [currentNote, setCurrentNote] = useState(note);
   const [isEditing, setIsEditing] = useState(false);
+  const bottomAnim = useRef(new Animated.Value(0)).current;
 
+  // When the item changes, reset state
   useEffect(() => {
-    // Update local state if the selected item (and its note) changes
     setCurrentNote(note);
-    setIsEditing(false); // Reset editing state when item changes
+    setIsEditing(false);
   }, [note, itemId]);
+
+  // Keyboard listeners — the ONLY reliable approach for position:absolute panels
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const onShow = (e: KeyboardEvent) => {
+      Animated.timing(bottomAnim, {
+        toValue: e.endCoordinates.height - insets.bottom,
+        duration: Platform.OS === "ios" ? e.duration || 250 : 200,
+        useNativeDriver: false,
+      }).start();
+    };
+
+    const onHide = (e: KeyboardEvent) => {
+      Animated.timing(bottomAnim, {
+        toValue: 0,
+        duration: Platform.OS === "ios" ? e.duration || 250 : 200,
+        useNativeDriver: false,
+      }).start();
+    };
+
+    const showSub = Keyboard.addListener(showEvent, onShow);
+    const hideSub = Keyboard.addListener(hideEvent, onHide);
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [insets.bottom]);
 
   const handleSave = () => {
     onNoteChange(itemId, currentNote);
     setIsEditing(false);
+    Keyboard.dismiss();
   };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={styles.keyboardView}
-    >
-      <ImageBackground 
+    <Animated.View style={[styles.panelWrapper, { bottom: bottomAnim }]}>
+      <ImageBackground
         source={{ uri: paperTextureUrl }}
         style={styles.panelContainer}
         imageStyle={styles.panelBackgroundImage}
@@ -40,12 +85,23 @@ export const NotesPanel = ({ itemId, note, onNoteChange }: NotesPanelProps) => {
           <Text style={styles.headerText}>My Travel Journal</Text>
           {isEditing ? (
             <TouchableOpacity style={styles.button} onPress={handleSave}>
-              <MaterialCommunityIcons name="check" size={24} color={theme.colors.primaryGold} />
+              <MaterialCommunityIcons
+                name="check"
+                size={24}
+                color={theme.colors.primaryGold}
+              />
               <Text style={styles.buttonText}>Save</Text>
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity style={styles.button} onPress={() => setIsEditing(true)}>
-              <MaterialCommunityIcons name="pencil" size={20} color={theme.colors.primaryGold} />
+            <TouchableOpacity
+              style={styles.button}
+              onPress={() => setIsEditing(true)}
+            >
+              <MaterialCommunityIcons
+                name="pencil"
+                size={20}
+                color={theme.colors.primaryGold}
+              />
               <Text style={styles.buttonText}>Edit</Text>
             </TouchableOpacity>
           )}
@@ -67,74 +123,73 @@ export const NotesPanel = ({ itemId, note, onNoteChange }: NotesPanelProps) => {
           </Text>
         )}
       </ImageBackground>
-    </KeyboardAvoidingView>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  keyboardView: {
-    position: 'absolute',
-    bottom: 0,
+  panelWrapper: {
+    position: "absolute",
     left: 0,
     right: 0,
   },
   panelContainer: {
-    backgroundColor: 'rgba(255, 251, 239, 0.98)', // Creamy, paper-like color
+    backgroundColor: "rgba(255, 251, 239, 0.98)",
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     padding: 24,
-    paddingBottom: 40, // Extra padding for home indicator
-    shadowColor: '#000',
+    paddingBottom: 32,
+    shadowColor: "#000",
     shadowOpacity: 0.1,
     shadowOffset: { width: 0, height: -10 },
     shadowRadius: 20,
     elevation: 20,
-    overflow: 'hidden', // Ensures texture respects border radius
+    overflow: "hidden",
   },
   panelBackgroundImage: {
     opacity: 0.2,
-    resizeMode: 'repeat',
+    resizeMode: "repeat",
   },
   header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 20,
     borderBottomWidth: 1,
     borderBottomColor: theme.colors.primaryGold,
     paddingBottom: 10,
-    backgroundColor: 'transparent', // Ensure header has no background
+    backgroundColor: "transparent",
   },
   headerText: {
-    fontFamily: 'PlayfairDisplay_700Bold',
+    fontFamily: "PlayfairDisplay_700Bold",
     fontSize: 22,
     color: theme.colors.textDark,
   },
   button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primaryGold + '30', // Light gold background
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: theme.colors.primaryGold + "30",
     paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: 20,
   },
   buttonText: {
     marginLeft: 8,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     color: theme.colors.primaryGold,
   },
   textBase: {
     fontSize: 16,
     lineHeight: 24,
     color: theme.colors.textDark,
-    backgroundColor: 'transparent',
+    backgroundColor: "transparent",
   },
   noteText: {
-    fontStyle: 'italic',
+    fontStyle: "italic",
     color: theme.colors.textGray,
   },
   textInput: {
     minHeight: 100,
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
   },
 });
