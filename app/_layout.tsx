@@ -17,7 +17,7 @@ function RootLayoutNav() {
   useEffect(() => {
     const handleNavigation = async () => {
       // --- TEMPORARY FIX: UNCOMMENT THIS LINE TO RESET EVERYTHING ---
-      await AsyncStorage.clear();
+      // await AsyncStorage.clear();
       if (isLoading) return;
 
       const currentRoute = segments[0] as string;
