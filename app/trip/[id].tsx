@@ -18,6 +18,7 @@ import {
   getDestinationById,
 } from "../../services/firebaseService";
 import { getOptimizedUrl } from "../../utils/imageUtils";
+import { getDestinationInfo } from "../../services/geminiService";
 
 export default function TripDetailsScreen() {
   const { id } = useLocalSearchParams();
@@ -34,6 +35,18 @@ export default function TripDetailsScreen() {
       try {
         setLoading(true);
         const data = await getDestinationById(id);
+        
+        // Dynamically fetch rich info if missing from database
+        if (data && (!data.description || data.description.length < 50 || !data.highlights || data.highlights.length === 0)) {
+          console.log("Fetching dynamic destination info for", data.title);
+          const aiInfo = await getDestinationInfo(data.title);
+          if (aiInfo) {
+            data.description = aiInfo.description;
+            data.highlights = aiInfo.highlights;
+            if (aiInfo.rating) data.rating = aiInfo.rating;
+          }
+        }
+        
         setDestination(data);
       } catch (error) {
         console.error("Error fetching destination details:", error);

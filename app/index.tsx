@@ -18,6 +18,9 @@ import Animated, {
   withTiming,
   Easing,
   interpolate,
+  withSpring,
+  withDelay,
+  withSequence,
 } from "react-native-reanimated";
 import theme from "../constants/theme";
 import { LinearGradient } from "expo-linear-gradient";
@@ -26,49 +29,91 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 
 const SplashScreen = () => {
   const router = useRouter();
-  const animationProgress = useSharedValue(0);
+  
+  // Animation values
+  const cardScale = useSharedValue(0);
+  const textOpacity = useSharedValue(0);
+  const textTranslateY = useSharedValue(20);
+  const planeProgress = useSharedValue(0);
+  const planeScale = useSharedValue(0);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      // CHANGE THIS LINE: Redirect to welcome, not login
-    }, 2000); 
+    // 1. Icon Card jumps in with a bouncy spring
+    cardScale.value = withSpring(1, { damping: 12, stiffness: 90 });
+    
+    // 2. Text softly fades up from below
+    textOpacity.value = withDelay(400, withTiming(1, { duration: 800 }));
+    textTranslateY.value = withDelay(400, withTiming(0, { duration: 800, easing: Easing.out(Easing.back(1.5)) }));
 
-    animationProgress.value = withTiming(1, {
-      duration: 1800,
-      easing: Easing.inOut(Easing.quad),
-    });
+    // 3. Plane enters the box, waits, then flies off and returns!
+    planeScale.value = withSequence(
+      withTiming(0, { duration: 0 }),
+      withDelay(100, withSpring(1, { damping: 10, stiffness: 100 })),
+      withDelay(800, withTiming(1.6, { duration: 1200 })),
+      withTiming(1, { duration: 1200 })
+    );
 
-    return () => clearTimeout(timer);
-  }, [animationProgress, router]);
+    planeProgress.value = withSequence(
+      withTiming(0, { duration: 0 }),
+      withDelay(1200, withTiming(1, {
+        duration: 1200,
+        easing: Easing.out(Easing.cubic),
+      })),
+      withTiming(0, {
+        duration: 1200,
+        easing: Easing.inOut(Easing.cubic),
+      })
+    );
+
+  }, [cardScale, textOpacity, textTranslateY, planeProgress, planeScale]);
 
   const animatedPlaneStyle = useAnimatedStyle(() => {
     const translateX = interpolate(
-      animationProgress.value,
+      planeProgress.value,
       [0, 1],
-      [0, screenWidth / 2 + 50],
+      [0, screenWidth / 1.5],
     );
     const translateY = interpolate(
-      animationProgress.value,
+      planeProgress.value,
       [0, 1],
-      [0, -screenHeight / 2 - 50],
+      [0, -screenHeight / 1.5],
     );
-    const rotate = interpolate(animationProgress.value, [0, 1], [-20, 45]);
+    const rotate = interpolate(
+      planeProgress.value,
+      [0, 1],
+      [0, 45]
+    );
     const opacity = interpolate(
-      animationProgress.value,
+      planeProgress.value,
       [0, 0.7, 1],
       [1, 1, 0],
     );
+
     return {
       opacity,
-      transform: [{ translateX }, { translateY }, { rotate: `${rotate}deg` }],
+      transform: [
+        { translateX }, 
+        { translateY }, 
+        { rotate: `${rotate}deg` },
+        { scale: planeScale.value }
+      ],
     };
   });
+
+  const animatedCardStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: cardScale.value }],
+  }));
+
+  const animatedTextStyle = useAnimatedStyle(() => ({
+    opacity: textOpacity.value,
+    transform: [{ translateY: textTranslateY.value }],
+  }));
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" />
       <View style={styles.content}>
-        <View style={styles.iconCard}>
+        <Animated.View style={[styles.iconCard, animatedCardStyle]}>
           <LinearGradient
             colors={["#EAEAEA", "#FFFFFF"]}
             start={{ x: 0, y: 0 }}
@@ -83,9 +128,9 @@ const SplashScreen = () => {
               />
             </Animated.View>
           </LinearGradient>
-        </View>
-        <Text style={styles.logoText}>AutoVoyage</Text>
-        <View style={styles.underline} />
+        </Animated.View>
+        <Animated.Text style={[styles.logoText, animatedTextStyle]}>AutoVoyage</Animated.Text>
+        <Animated.View style={[styles.underline, animatedTextStyle]} />
       </View>
     </SafeAreaView>
   );

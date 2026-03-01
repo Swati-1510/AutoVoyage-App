@@ -8,6 +8,7 @@ import {
     orderBy,
     query,
     setDoc,
+    updateDoc,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 
@@ -323,7 +324,11 @@ const formatTripData = (trips: any[]) => {
     let buttonType = "details";
     let statusCategory = "Upcoming";
 
-    if (flightInfo.startTime) {
+    if (trip.status === "CANCELLED") {
+      statusText = "CANCELLED";
+      statusCategory = "Past";
+      buttonType = "details";
+    } else if (flightInfo.startTime) {
       const date = new Date(flightInfo.startTime);
       if (!isNaN(date.getTime())) {
         const now = new Date();
@@ -406,5 +411,30 @@ export const updateWalletBalance = async (
   } catch (error) {
     console.error("Error updating wallet balance:", error);
     throw error;
+  }
+};
+
+export const cancelTrip = async (
+  userId: string,
+  tripId: string,
+  refundAmount: number,
+): Promise<boolean> => {
+  try {
+    // 1. Update trip status to CANCELLED
+    const tripRef = doc(db, "trips", tripId);
+    await updateDoc(tripRef, { status: "CANCELLED" });
+
+    // 2. Fetch user wallet balance and refund
+    const userRef = doc(db, "users", userId);
+    const userSnap = await getDoc(userRef);
+    if (userSnap.exists()) {
+      const currentBalance = userSnap.data().walletBalance || 0;
+      await updateWalletBalance(userId, currentBalance + refundAmount);
+    }
+    
+    return true;
+  } catch (error) {
+    console.error("Error cancelling trip:", error);
+    return false;
   }
 };

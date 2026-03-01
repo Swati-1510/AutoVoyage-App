@@ -22,8 +22,8 @@ import { doc, updateDoc } from "firebase/firestore";
 import RazorpayCheckout from "react-native-razorpay";
 import { useCustomAlert } from "../../context/AlertContext";
 import { RAZORPAY_KEY_ID } from "../../env";
-import { db } from "../../firebase/config";
 import { getTrips, updateWalletBalance } from "../../services/firebaseService";
+import { getRazorpayErrorMessage } from "../../utils/errorHandler";
 import { createRazorpayOrder } from "../../services/razorpayService";
 
 export default function ProfileScreen() {
@@ -145,11 +145,8 @@ export default function ProfileScreen() {
         })
         .catch((error: any) => {
           // Payment Failed / Cancelled
-          console.error(error);
-          showAlert(
-            "Payment Failed",
-            `${error.description || error.code || "User cancelled"}`,
-          );
+          console.error("Razorpay Error Raw:", error);
+          showAlert("Payment Failed", getRazorpayErrorMessage(error));
         });
     } catch (error) {
       console.error("Top up error:", error);

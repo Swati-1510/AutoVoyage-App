@@ -8,13 +8,21 @@
     "scheme": "autovoyagenew",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSSpeechRecognitionUsageDescription": "Allow AutoVoyage to recognise your speech for voice prompts.",
+        "NSMicrophoneUsageDescription": "Allow AutoVoyage to use the microphone for voice input."
+      }
     },
     "android": {
       "adaptiveIcon": {},
       "softwareKeyboardLayoutMode": "resize",
       "predictiveBackGestureEnabled": false,
-      "package": "com.swati_mahajan.AutoVoyageNew"
+      "package": "com.swati_mahajan.AutoVoyageNew",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static",
@@ -55,6 +63,12 @@
       "eas": {
         "projectId": "383c1b59-d23d-4c64-8f71-061582fc1338"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/383c1b59-d23d-4c64-8f71-061582fc1338"
     }
   }
 }

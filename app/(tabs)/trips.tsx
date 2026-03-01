@@ -3,6 +3,7 @@ import { useFocusEffect } from "expo-router";
 import React, { useCallback, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   StyleSheet,
   Text,
@@ -12,28 +13,57 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Trip, TripCard } from "../../components/ui/TripCard"; // Import our new component
 import theme from "../../constants/theme";
+import { useCustomAlert } from "../../context/AlertContext";
 import { useAuth } from "../../context/AuthContext"; // Import auth context
-import { getTrips } from "../../services/firebaseService"; // Import backend function
+import { getTrips, cancelTrip } from "../../services/firebaseService"; // Import backend function
 
 const MyTripsScreen = () => {
   const [activeTab, setActiveTab] = useState("Upcoming");
   const [trips, setTrips] = useState<Trip[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { user } = useAuth(); // Assume user object has uid/id
+  const { showAlert } = useCustomAlert();
+
+  const loadTrips = useCallback(async () => {
+    if (!user) return;
+    setIsLoading(true);
+    const userTrips = await getTrips(user.uid);
+    setTrips(userTrips);
+    setIsLoading(false);
+  }, [user]);
 
   useFocusEffect(
     useCallback(() => {
-      const fetchTrips = async () => {
-        if (!user) return;
-        setIsLoading(true);
-        const userTrips = await getTrips(user.uid);
-        setTrips(userTrips);
-        setIsLoading(false);
-      };
-
-      fetchTrips();
-    }, [user]),
+      loadTrips();
+    }, [loadTrips]),
   );
+
+  const handleCancelTrip = (tripId: string) => {
+    showAlert(
+      "Cancel Trip",
+      "Are you sure you want to cancel this trip? The cost will be refunded to your wallet.",
+      [
+        { text: "Keep Trip", style: "cancel" },
+        {
+          text: "Yes, Cancel",
+          style: "destructive",
+          onPress: async () => {
+            if (!user) return;
+            setIsLoading(true);
+            // hardcoding a mock refund of 3000 to simulate since dynamic nested trip cost isn't perfectly persisted
+            const success = await cancelTrip(user.uid, tripId, 3000); 
+            if (success) {
+              await loadTrips();
+              showAlert("Success", "Trip cancelled! ₹3,000 has been refunded to your wallet.");
+            } else {
+              setIsLoading(false);
+              showAlert("Error", "Could not cancel trip at this time.");
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const filteredTrips = trips.filter((trip) =>
     activeTab === "Upcoming"
@@ -101,7 +131,7 @@ const MyTripsScreen = () => {
       ) : (
         <FlatList
           data={filteredTrips}
-          renderItem={({ item }) => <TripCard item={item} />}
+          renderItem={({ item }) => <TripCard item={item} onCancel={() => handleCancelTrip(item.id)} />}
           keyExtractor={(item) => item.id}
           contentContainerStyle={{
             paddingHorizontal: 16,

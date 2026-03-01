@@ -183,3 +183,23 @@ You: Hello ${userProfile?.profile?.legalName || "Traveler"}! How can I help you 
     throw error;
   }
 };
+
+export const getDestinationInfo = async (destinationName: string) => {
+  try {
+    const model = genAI.getGenerativeModel({ model: MODEL_NAME });
+    const prompt = `You are a travel expert. Provide a highly engaging JSON summary for the destination: ${destinationName}. 
+It MUST be strictly valid JSON in this exact format, with no markdown formatting or backticks around it:
+{
+  "description": "A 3-sentence, highly engaging and vivid summary of why this destination is incredible.",
+  "highlights": ["Highlight 1", "Highlight 2", "Highlight 3", "Highlight 4"],
+  "rating": 4.8
+}`;
+    const result = await model.generateContent(prompt);
+    const text = result.response.text();
+    let cleanText = text.replace(/```json/g, "").replace(/```/g, "").trim();
+    return JSON.parse(cleanText);
+  } catch (error) {
+    console.error("Gemini Info Error:", error);
+    return null;
+  }
+};

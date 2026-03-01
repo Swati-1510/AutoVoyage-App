@@ -28,9 +28,10 @@ export type Trip = {
 
 type TripCardProps = {
   item: Trip;
+  onCancel?: () => void;
 };
 
-export const TripCard = ({ item }: TripCardProps) => {
+export const TripCard = ({ item, onCancel }: TripCardProps) => {
   const router = useRouter();
 
   const getStatusStyles = () => {
@@ -39,6 +40,8 @@ export const TripCard = ({ item }: TripCardProps) => {
         return styles.statusConfirmed;
       case "PENDING":
         return styles.statusPending;
+      case "CANCELLED":
+        return styles.statusCancelled;
       default:
         return {};
     }
@@ -125,7 +128,9 @@ export const TripCard = ({ item }: TripCardProps) => {
               color={theme.colors.primaryGold}
               style={styles.planeIcon}
             />
-            <Text style={styles.routeCode}>{item.to}</Text>
+            <Text style={[styles.routeCode, { flexShrink: 1 }]} numberOfLines={1}>
+              {item.to}
+            </Text>
             {item.status !== "COMPLETED" && (
               <View style={[styles.statusPill, getStatusStyles()]}>
                 <Text style={[styles.statusText, getStatusStyles()]}>
@@ -153,7 +158,14 @@ export const TripCard = ({ item }: TripCardProps) => {
           <Text style={styles.flightLabel}>FLIGHT NO</Text>
           <Text style={styles.flightNo}>{item.flightNo}</Text>
         </View>
-        {renderButton()}
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          {item.category === "Upcoming" && item.status !== "CANCELLED" && onCancel && (
+            <TouchableOpacity onPress={onCancel} style={{ padding: 8, marginRight: 8 }}>
+              <Text style={{ color: "#E63946", fontWeight: "bold", fontSize: 13 }}>CANCEL</Text>
+            </TouchableOpacity>
+          )}
+          {renderButton()}
+        </View>
       </View>
     </View>
   );
@@ -201,6 +213,7 @@ const styles = StyleSheet.create({
   statusText: { fontSize: 10, fontWeight: "bold" },
   statusConfirmed: { backgroundColor: "#D1FAE5", color: "#065F46" },
   statusPending: { backgroundColor: "#FEF3C7", color: "#92400E" },
+  statusCancelled: { backgroundColor: "#FEE2E2", color: "#B91C1C" },
   timeText: { color: theme.colors.textGray, fontSize: 13, marginTop: 4 },
   separatorContainer: {
     flexDirection: "row",

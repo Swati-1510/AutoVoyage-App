@@ -66,6 +66,8 @@ interface Message {
   role: "user" | "model";
   parts: { text: string }[];
   isTyping?: boolean;
+  flightOptions?: any[];
+  hotelOptions?: any[];
 }
 
 interface ChatSession {
@@ -504,6 +506,7 @@ export default function AssistantScreen() {
                 id: String(Date.now() + 2),
                 role: "model" as const,
                 parts: [{ text: `I found ${flights.length} great options.` }],
+                flightOptions: flights,
               };
               const newHist = [successMessage, ...historyWithSearch];
               setHistory(newHist);
@@ -576,6 +579,7 @@ export default function AssistantScreen() {
                 parts: [
                   { text: `I found ${hotels.length} great hotel options.` },
                 ],
+                hotelOptions: hotels,
               };
               const newHist = [successMessage, ...historyWithSearch];
               setHistory(newHist);
@@ -679,12 +683,16 @@ export default function AssistantScreen() {
 
     if (isModel) {
       return (
-        <View style={[styles.messageBubble, styles.aiBubble]}>
-          {item.isTyping ? (
-            <TypingIndicator />
-          ) : (
-            <Markdown style={markdownStyles}>{item.parts[0].text}</Markdown>
-          )}
+        <View style={{ width: "100%", marginBottom: 8 }}>
+          <View style={[styles.messageBubble, styles.aiBubble]}>
+            {item.isTyping ? (
+              <TypingIndicator />
+            ) : (
+              <Markdown style={markdownStyles}>{item.parts[0].text}</Markdown>
+            )}
+          </View>
+          {item.flightOptions && item.flightOptions.length > 0 && <FlightResultsComponent results={item.flightOptions} />}
+          {item.hotelOptions && item.hotelOptions.length > 0 && <HotelResultsComponent results={item.hotelOptions} />}
         </View>
       );
     }
@@ -704,11 +712,11 @@ export default function AssistantScreen() {
     );
   };
 
-  const FlightResultsComponent = () => {
-    if (!flightResults) return null;
+  const FlightResultsComponent = ({ results }: { results: any[] }) => {
+    if (!results || results.length === 0) return null;
     return (
       <View style={styles.resultsContainer}>
-        {flightResults.map((flight, index) => (
+        {results.map((flight, index) => (
           <View key={index} style={styles.flightCard}>
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={styles.airlineName}>
@@ -757,11 +765,11 @@ export default function AssistantScreen() {
     });
   };
 
-  const HotelResultsComponent = () => {
-    if (!hotelResults) return null;
+  const HotelResultsComponent = ({ results }: { results: any[] }) => {
+    if (!results || results.length === 0) return null;
     return (
       <View style={styles.resultsContainer}>
-        {hotelResults.map((hotel, index) => (
+        {results.map((hotel, index) => (
           <View key={index} style={styles.flightCard}>
             <View style={{ flex: 1, marginRight: 10 }}>
               <Text style={styles.hotelName}>{hotel.name}</Text>
@@ -830,12 +838,7 @@ export default function AssistantScreen() {
               keyExtractor={(item) => item.id}
               contentContainerStyle={styles.chatContainer}
               inverted
-              ListHeaderComponent={() => (
-                <>
-                  <HotelResultsComponent />
-                  <FlightResultsComponent />
-                </>
-              )}
+              ListHeaderComponent={() => null}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             />
@@ -868,7 +871,7 @@ export default function AssistantScreen() {
                 style={styles.textInput}
                 value={input}
                 onChangeText={setInput}
-                placeholder="Message your travel concierge..."
+                placeholder="Where to next?"
                 placeholderTextColor={theme.colors.textGray}
                 returnKeyType="send"
                 onSubmitEditing={() => handleSend()}
@@ -896,12 +899,7 @@ export default function AssistantScreen() {
               keyExtractor={(item) => item.id}
               contentContainerStyle={styles.chatContainer}
               inverted
-              ListHeaderComponent={() => (
-                <>
-                  <HotelResultsComponent />
-                  <FlightResultsComponent />
-                </>
-              )}
+              ListHeaderComponent={() => null}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="on-drag"
             />
