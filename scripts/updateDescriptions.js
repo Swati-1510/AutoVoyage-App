@@ -54,8 +54,8 @@ It MUST strictly be valid JSON in this exact format, with no markdown formatting
     } catch (e) {
       console.error(`Error for ${title}:`, e);
     }
-    // Delay to respect API limits
-    await new Promise(r => setTimeout(r, 1000));
+    // Delay to respect API limits (15 RPM max on free tier = 4000ms per request minimum)
+    await new Promise(r => setTimeout(r, 4500));
   }
   console.log("Database successfully updated with richer descriptions!");
   process.exit(0);

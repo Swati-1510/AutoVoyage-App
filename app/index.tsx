@@ -12,6 +12,8 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FontAwesome5 } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuth } from "../context/AuthContext";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -29,6 +31,7 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get("window");
 
 const SplashScreen = () => {
   const router = useRouter();
+  const { user, userProfile } = useAuth();
   
   // Animation values
   const cardScale = useSharedValue(0);
@@ -65,7 +68,27 @@ const SplashScreen = () => {
       })
     );
 
-  }, [cardScale, textOpacity, textTranslateY, planeProgress, planeScale]);
+    const timer = setTimeout(async () => {
+      // 4. Redirect after animation completes playing
+      if (user) {
+        if (userProfile && !userProfile.isOnboarded) {
+          router.replace("/SmartProfileScreen");
+        } else {
+          router.replace("/(tabs)");
+        }
+      } else {
+        const hasOpenedBefore = await AsyncStorage.getItem("@hasOpenedBefore");
+        if (hasOpenedBefore) {
+          router.replace("/login");
+        } else {
+          await AsyncStorage.setItem("@hasOpenedBefore", "true");
+          router.replace("/welcome");
+        }
+      }
+    }, 2800);
+
+    return () => clearTimeout(timer);
+  }, [cardScale, textOpacity, textTranslateY, planeProgress, planeScale, user, userProfile, router]);
 
   const animatedPlaneStyle = useAnimatedStyle(() => {
     const translateX = interpolate(

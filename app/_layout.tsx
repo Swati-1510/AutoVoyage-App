@@ -46,6 +46,9 @@ function RootLayoutNav() {
         // Wait for profile to load from Firestore
         if (userProfile === null) return;
 
+        // DO NOT eager redirect if we are on the splash screen - let the splash screen finish its animation!
+        if (currentRoute === "index" || !currentRoute) return;
+
         if (!userProfile.isOnboarded) {
           // Force new users to finish profile setup
           if (currentRoute !== "SmartProfileScreen")
@@ -64,18 +67,9 @@ function RootLayoutNav() {
 
         // 2. Only make a decision if we are sitting on the Splash Screen (index)
         if (currentRoute === "index" || !currentRoute) {
-          const hasOpenedBefore =
-            await AsyncStorage.getItem("@hasOpenedBefore");
-
-          if (hasOpenedBefore) {
-            // Returning user -> Login
-            router.replace("/login");
-          } else {
-            // Brand new user -> Welcome
-            await AsyncStorage.setItem("@hasOpenedBefore", "true");
-            router.replace("/welcome");
-          }
+          return; // Let index.tsx handle its own timer
         }
+        
         // 3. If accessing a protected route (like tabs) without login -> Kick to Login
         else {
           router.replace("/login");
