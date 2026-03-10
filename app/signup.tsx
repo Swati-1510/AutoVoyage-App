@@ -1,6 +1,7 @@
 import { Feather, FontAwesome5 } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
+import { updateProfile } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import React, { useState } from "react";
 import {
@@ -18,9 +19,9 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FocusInput } from "../components/ui/FocusInput";
 import { useCustomAlert } from "../context/AlertContext";
-import { getFriendlyErrorMessage } from "../utils/errorHandler";
 import { useAuth } from "../context/AuthContext";
 import { db } from "../firebase/config";
+import { getFriendlyErrorMessage } from "../utils/errorHandler";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 const IMAGE_HEIGHT = SCREEN_HEIGHT * 0.38;
@@ -37,7 +38,7 @@ export default function SignUpScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const { signup, refreshProfile } = useAuth();
   const router = useRouter();
   const { showAlert } = useCustomAlert();
@@ -55,13 +56,20 @@ export default function SignUpScreen() {
     try {
       const userCredential = await signup(email, password);
       if (userCredential?.user?.uid) {
-        // 1. Create the user document
-        await setDoc(doc(db, "users", userCredential.user.uid), {
-          fullName: name,
-          email: email,
-          createdAt: new Date(),
-          isOnboarded: false, // <--- CRITICAL: Mark as incomplete
-        });
+        // 1. Update Firebase Auth displayName
+        await updateProfile(userCredential.user, { displayName: name });
+
+        // 2. Create the user document (merge to avoid overwriting default fields)
+        await setDoc(
+          doc(db, "users", userCredential.user.uid),
+          {
+            fullName: name,
+            email: email,
+            createdAt: new Date(),
+            isOnboarded: false, // <--- CRITICAL: Mark as incomplete
+          },
+          { merge: true },
+        );
 
         // 2. Refresh the context so it sees the new 'isOnboarded: false' status
         await refreshProfile();
@@ -75,25 +83,44 @@ export default function SignUpScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <StatusBar
+        barStyle="light-content"
+        translucent
+        backgroundColor="transparent"
+      />
 
       {/* Fixed image header */}
       <View style={styles.imageSection}>
-        <ImageBackground source={bannerImage} style={StyleSheet.absoluteFill} resizeMode="cover">
+        <ImageBackground
+          source={bannerImage}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+        >
           <LinearGradient
-            colors={["rgba(10,10,20,0.15)", "rgba(10,10,20,0.5)", "rgba(10,10,20,0.88)"]}
+            colors={[
+              "rgba(10,10,20,0.15)",
+              "rgba(10,10,20,0.5)",
+              "rgba(10,10,20,0.88)",
+            ]}
             locations={[0, 0.5, 1]}
             style={StyleSheet.absoluteFill}
           />
         </ImageBackground>
         <SafeAreaView style={styles.imageContent} edges={["top"]}>
           <View style={styles.headerRow}>
-            <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity
+              onPress={() => router.back()}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
               <Feather name="arrow-left" size={24} color="#fff" />
             </TouchableOpacity>
             <View style={styles.logoRow}>
               <View style={styles.logoIconBox}>
-                <FontAwesome5 name="plane-departure" size={13} color="#C5A24D" />
+                <FontAwesome5
+                  name="plane-departure"
+                  size={13}
+                  color="#C5A24D"
+                />
               </View>
               <Text style={styles.logoText}>AUTOVOYAGE</Text>
             </View>
@@ -101,7 +128,9 @@ export default function SignUpScreen() {
           </View>
           <View style={styles.heroTextArea}>
             <Text style={styles.tagline}>Begin your{"\n"}adventure.</Text>
-            <Text style={styles.subTagline}>Create an account to explore the world</Text>
+            <Text style={styles.subTagline}>
+              Create an account to explore the world
+            </Text>
           </View>
         </SafeAreaView>
       </View>
@@ -128,7 +157,9 @@ export default function SignUpScreen() {
             />
 
             {/* Email */}
-            <Text style={[styles.inputLabel, { marginTop: 16 }]}>EMAIL ADDRESS</Text>
+            <Text style={[styles.inputLabel, { marginTop: 16 }]}>
+              EMAIL ADDRESS
+            </Text>
             <FocusInput
               icon="mail"
               value={email}
@@ -153,13 +184,19 @@ export default function SignUpScreen() {
                   onPress={() => setShowPassword((v) => !v)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
-                  <Feather name={showPassword ? "eye" : "eye-off"} size={18} color="#999" />
+                  <Feather
+                    name={showPassword ? "eye" : "eye-off"}
+                    size={18}
+                    color="#999"
+                  />
                 </TouchableOpacity>
               }
             />
 
             {/* Confirm Password */}
-            <Text style={[styles.inputLabel, { marginTop: 16 }]}>CONFIRM PASSWORD</Text>
+            <Text style={[styles.inputLabel, { marginTop: 16 }]}>
+              CONFIRM PASSWORD
+            </Text>
             <FocusInput
               icon="lock"
               value={confirmPassword}
@@ -172,13 +209,21 @@ export default function SignUpScreen() {
                   onPress={() => setShowConfirmPassword((v) => !v)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
-                  <Feather name={showConfirmPassword ? "eye" : "eye-off"} size={18} color="#999" />
+                  <Feather
+                    name={showConfirmPassword ? "eye" : "eye-off"}
+                    size={18}
+                    color="#999"
+                  />
                 </TouchableOpacity>
               }
             />
 
             {/* Create Account Button */}
-            <TouchableOpacity style={styles.signUpBtn} onPress={handleSignUp} activeOpacity={0.85}>
+            <TouchableOpacity
+              style={styles.signUpBtn}
+              onPress={handleSignUp}
+              activeOpacity={0.85}
+            >
               <LinearGradient
                 colors={["#D4A843", "#C5A24D", "#B8943E"]}
                 start={{ x: 0, y: 0 }}

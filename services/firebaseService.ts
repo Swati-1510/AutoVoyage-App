@@ -5,8 +5,6 @@ import {
     doc,
     getDoc,
     getDocs,
-    orderBy,
-    query,
     setDoc,
     updateDoc,
 } from "firebase/firestore";
@@ -36,10 +34,9 @@ export const getAllDestinations = async (): Promise<Destination[]> => {
     // This looks for the 'destinations' collection you created with Python
     const destinationsRef = collection(db, "destinations");
 
-    // Sort them by 'order' so Paris stays #1, Dubai #2, etc.
-    const q = query(destinationsRef, orderBy("order", "asc"));
-
-    const querySnapshot = await getDocs(q);
+    // Sort them on the client side just in case the 'order' field is missing in some documents,
+    // because Firestore orderBy will EXCLUDE documents that don't have the field.
+    const querySnapshot = await getDocs(destinationsRef);
 
     const destinations: Destination[] = [];
     querySnapshot.forEach((doc) => {
@@ -48,6 +45,9 @@ export const getAllDestinations = async (): Promise<Destination[]> => {
         ...doc.data(),
       } as Destination);
     });
+
+    // Sort by order manually, fallback to 999 if order is undefined
+    destinations.sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 
     return destinations;
   } catch (error) {
@@ -431,7 +431,7 @@ export const cancelTrip = async (
       const currentBalance = userSnap.data().walletBalance || 0;
       await updateWalletBalance(userId, currentBalance + refundAmount);
     }
-    
+
     return true;
   } catch (error) {
     console.error("Error cancelling trip:", error);

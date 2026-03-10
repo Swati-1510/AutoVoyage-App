@@ -52,7 +52,8 @@
             "com.google.android.googlequicksearchbox"
           ]
         }
-      ]
+      ],
+      "./withRazorpayUPI.js"
     ],
     "experiments": {
       "typedRoutes": true,

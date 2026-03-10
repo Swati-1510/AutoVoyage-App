@@ -5,7 +5,6 @@ import {
   Image,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,6 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import theme from "../../constants/theme";
 import { useAuth } from "../../context/AuthContext";
+import { db } from "../../firebase/config";
 
 import { doc, updateDoc } from "firebase/firestore";
 // @ts-ignore
@@ -23,8 +23,8 @@ import RazorpayCheckout from "react-native-razorpay";
 import { useCustomAlert } from "../../context/AlertContext";
 import { RAZORPAY_KEY_ID } from "../../env";
 import { getTrips, updateWalletBalance } from "../../services/firebaseService";
-import { getRazorpayErrorMessage } from "../../utils/errorHandler";
 import { createRazorpayOrder } from "../../services/razorpayService";
+import { getRazorpayErrorMessage } from "../../utils/errorHandler";
 
 export default function ProfileScreen() {
   const { user, userProfile, logout, refreshProfile } = useAuth();
@@ -155,7 +155,10 @@ export default function ProfileScreen() {
   };
 
   const memberName =
-    userProfile?.profile?.legalName || user?.displayName || "Traveler";
+    userProfile?.profile?.legalName ||
+    userProfile?.fullName ||
+    user?.displayName ||
+    "Traveler";
   const avatarUrl =
     userProfile?.profilePic ||
     "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=2960&auto=format&fit=crop";
@@ -297,10 +300,7 @@ export default function ProfileScreen() {
         animationType="slide"
         onRequestClose={() => setIsTopUpModalVisible(false)}
       >
-        <KeyboardAvoidingView
-          style={styles.modalOverlay}
-          behavior="padding"
-        >
+        <KeyboardAvoidingView style={styles.modalOverlay} behavior="padding">
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Top Up Wallet</Text>
             <Text style={styles.modalSubtitle}>
